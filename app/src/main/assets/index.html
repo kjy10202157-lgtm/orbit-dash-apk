@@ -694,6 +694,35 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   .drop-tier{font-size:12px;}
   .drop-hint{font-size:13px;margin-top:6px;}
 }
+/* ---------- 🎵 BGM 시트 ---------- */
+.ico.off{opacity:.42;}
+.bgm-row{
+  display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:15px;
+  background:linear-gradient(180deg,rgba(44,58,112,.92),rgba(17,23,58,.94));
+  border:2.5px solid #060913;box-shadow:0 3px 0 rgba(4,6,18,.8);cursor:pointer;
+}
+.bgm-row.on{
+  background:linear-gradient(180deg,#5b2bd8 0%,#2b1480 100%);
+  box-shadow:0 0 0 2px #060913,0 3px 0 rgba(4,6,18,.8),0 0 24px -6px rgba(170,120,255,.95);
+}
+.bgm-row.toggle.on{background:linear-gradient(180deg,#1f8f6a 0%,#0d5b45 100%);
+  box-shadow:0 0 0 2px #060913,0 3px 0 rgba(4,6,18,.8),0 0 24px -6px rgba(90,255,190,.9);}
+.bgm-sw{width:44px;height:44px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;border:2.5px solid #060913;background:radial-gradient(circle at 34% 26%,#586ad8,#171c44 72%);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.5),inset 0 -3px 7px rgba(255,255,255,.14);}
+.bgm-eq{width:30px;height:30px;flex:none;display:flex;align-items:flex-end;justify-content:center;gap:2.5px;}
+.bgm-eq i{width:3.5px;height:26%;border-radius:2px;background:#7d90c6;}
+.bgm-row.on .bgm-eq i{background:#fff;animation:eqb .78s ease-in-out infinite;}
+.bgm-row.on .bgm-eq i:nth-child(2){animation-delay:.14s;}
+.bgm-row.on .bgm-eq i:nth-child(3){animation-delay:.28s;}
+.bgm-row.on .bgm-eq i:nth-child(4){animation-delay:.09s;}
+.bgm-row.on .bgm-eq i:nth-child(5){animation-delay:.22s;}
+@keyframes eqb{0%,100%{height:24%;}50%{height:100%;}}
+.bgm-pill{flex:none;font-family:Jua,sans-serif;font-size:11px;padding:2px 9px;border-radius:9px;
+  background:#25305c;color:#a8b8e0;border:2px solid #060913;}
+.bgm-pill.on{background:linear-gradient(180deg,#8bf5c0,#22b573);color:#04240f;}
+.landscape .bgm-row{padding:5px 7px;}
+.landscape .bgm-eq{width:24px;height:24px;}
 </style>
 </head>
 <body class="theme-cosmic">
@@ -717,6 +746,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       <div id="shields"><i></i><i></i><i></i></div>
       <div class="chip hidden" id="timeChip">⏱ <b id="timeVal">60</b></div>
       <div class="chip" id="stageChip">STAGE <b id="stageVal">1</b></div>
+      <div class="spacer"></div>
+      <button class="ico" id="btnMusic" aria-label="다음 배경음악">🎵</button>
     </div>
   </div>
 
@@ -734,6 +765,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       </div>
       <div class="lb-actions">
         <div class="coin-pill"><span>🪙</span><b id="lbCoins">0</b></div>
+        <button class="ico" id="btnMusicLobby" aria-label="배경음악">🎵</button>
         <button class="ico" id="btnThemeLobby" aria-label="테마 바꾸기">🎨</button>
         <button class="ico" id="btnSoundLobby" aria-label="소리 켜기/끄기">🔊</button>
       </div>
@@ -791,6 +823,20 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
         <button class="sheet-x" id="questClose" aria-label="닫기">✕</button>
       </div>
       <div class="sheet-list" id="questList"></div>
+    </div>
+  </div>
+
+  <!-- ================= 🎵 배경음악 시트 ================= -->
+  <div class="sheet hidden" id="bgmSheet">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">🎵 배경음악</div>
+          <div class="sheet-sub">NCS 스타일 EDM · 직접 합성한 오리지널 3트랙</div>
+        </div>
+        <button class="sheet-x" id="bgmClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="sheet-list" id="bgmList"></div>
     </div>
   </div>
 
@@ -1107,6 +1153,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     genY: 0, band: 0, lastAnchorX: 180, lastAnchorY: 340,
     seed: 20261203, rng: null,
     themeId: 'cosmic', pal: THEMES[0], soundOn: true, tut: false,
+    bgmOn: true, bgmTrack: 'skyrush',
     reason: '', overT: 0, newBest: false, demoAngle: 0,
     prismsHit: 0, dashes: 0, urls: 0,
     runSpikes: 0, runFever: 0, runCoins: 0, runTrophies: 0, runQuestDone: [],
@@ -1146,6 +1193,12 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     S.best = isFinite(b) && b > 0 ? b : 0;
     var m = getStore('od_mute');
     S.soundOn = m === '1' ? false : true;
+    /* 🎵 BGM 설정 (없으면 켜짐 · Sky Rush) */
+    S.bgmOn = getStore('od_bgm') === '0' ? false : true;
+    BGM.on = S.bgmOn;
+    BGM.trackIndex = bgmIdIndex(getStore('od_track'));
+    S.bgmTrack = BGM_TRACKS[BGM.trackIndex].id;
+    BGM.stepDur = 60 / BGM_TRACKS[BGM.trackIndex].bpm / 4;
     var th = getStore('od_theme');
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === th) { S.themeId = th; break; }
     S.tut = getStore('od_tut') === '1';
@@ -1298,6 +1351,636 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       o.connect(g); g.connect(master);
       o.start(t0); o.stop(t0 + 0.26);
     } catch (e) { }
+  }
+
+  /* =====================================================================
+     🎵 BGM — NCS 스타일 EDM 신디사이저 (외부 음원 없이 실시간 합성)
+     · 4-on-the-floor 킥 + 사이드체인 펌핑(덕킹) + 스네어/클랩 + 하이햇
+     · 디튠 슈퍼쏘우 코드 패드 + 아르페지오 신스 + 서브 베이스 + 리드 훅
+     · 로비: 로우패스로 부드럽게 / 인게임: 풀 에너지 / FEVER: 필터·하이햇 상승
+     ===================================================================== */
+  function NOTE(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  var BGM_TRACKS = [
+    {
+      id: 'skyrush', name: 'Sky Rush', tag: 'Future Bass', bpm: 128, key: 'F#m',
+      /* 4마디 코드: F#m · D · A · E */
+      chords: [[54, 57, 61], [50, 54, 57], [57, 61, 64], [52, 56, 59]],
+      bass: [42, 38, 45, 40],
+      bassPat: [0, 0, 12, 7, 0, 0, 12, 7],
+      arp: [0, 1, 2, 3, 4, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1],
+      hooks: [[0, 78, 2], [2, 81, 2], [4, 85, 4], [8, 83, 2], [10, 81, 2], [12, 78, 3], [15, 76, 1],
+              [16, 78, 2], [18, 81, 2], [20, 85, 4], [24, 88, 2], [26, 85, 2], [28, 83, 4]],
+      kick: 'four', leadWave: 'triangle', bright: 0.55
+    },
+    {
+      id: 'neon', name: 'Neon Overdrive', tag: 'Electro House', bpm: 130, key: 'Am',
+      /* 4마디 코드: Am · F · C · G */
+      chords: [[57, 60, 64], [53, 57, 60], [55, 60, 64], [55, 59, 62]],
+      bass: [45, 41, 36, 43],
+      bassPat: [0, 0, 0, 12, 0, 0, 7, 0],
+      arp: [0, 2, 1, 3, 2, 4, 3, 5, 4, 3, 2, 1, 0, 1, 2, 3],
+      hooks: [[0, 81, 2], [2, 84, 2], [4, 81, 2], [6, 79, 2], [8, 76, 4], [12, 74, 2], [14, 76, 2],
+              [16, 81, 2], [18, 84, 2], [20, 86, 2], [22, 84, 2], [24, 81, 4], [28, 79, 4]],
+      kick: 'four', leadWave: 'square', bright: 0.85
+    },
+    {
+      id: 'cosmic', name: 'Cosmic Drift', tag: 'Melodic Synth', bpm: 140, key: 'Dm',
+      /* 4마디 코드: Dm · Bb · F · C */
+      chords: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]],
+      bass: [38, 34, 41, 36],
+      bassPat: [0, 0, 0, 0, 0, 12, 0, 0],
+      arp: [0, 1, 2, 1, 0, 2, 3, 2, 0, 1, 2, 1, 3, 2, 1, 0],
+      hooks: [[0, 74, 4], [4, 77, 4], [8, 81, 6], [16, 79, 4], [20, 77, 4], [24, 74, 8]],
+      kick: 'half', leadWave: 'sine', bright: 0.30
+    }
+  ];
+
+  var BGM = {
+    on: true, trackIndex: 0, scene: 'lobby', playing: false, started: false,
+    step: 0, nextTime: 0, stepDur: 60 / 128 / 4, timer: null, fever: false, plays: 0
+  };
+  var MG = null, NOISE = null;
+
+  /* ---------- 오디오 자원 ---------- */
+  function bgmNoise() {
+    if (NOISE || !AC) return NOISE;
+    try {
+      var len = Math.max(1, Math.floor(AC.sampleRate * 1.0));
+      var b = AC.createBuffer(1, len, AC.sampleRate);
+      var d = b.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      NOISE = b;
+    } catch (e) { NOISE = null; }
+    return NOISE;
+  }
+
+  function bgmIR(dur, decay) {
+    try {
+      var len = Math.max(1, Math.floor(AC.sampleRate * dur));
+      var b = AC.createBuffer(2, len, AC.sampleRate);
+      for (var ch = 0; ch < 2; ch++) {
+        var d = b.getChannelData(ch);
+        for (var i = 0; i < len; i++) {
+          var x = i / len;
+          var fade = i < 120 ? i / 120 : 1;
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, decay) * fade;
+        }
+      }
+      return b;
+    } catch (e) { return null; }
+  }
+
+  function bgmBuild() {
+    if (!AC || MG) return MG;
+    try {
+      var duck = AC.createGain(); duck.gain.value = 1;
+      var flt = AC.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 1000; flt.Q.value = 0.7;
+      var comp = AC.createDynamicsCompressor();
+      if (comp.threshold) { comp.threshold.value = -16; comp.knee.value = 14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18; }
+      var out = AC.createGain(); out.gain.value = 0;
+      duck.connect(flt); flt.connect(comp); comp.connect(out); out.connect(AC.destination);
+
+      /* 리버브(짧은 임펄스) + 딜레이(아르페지오 에코) */
+      var rev = null, revSend = null;
+      try {
+        var ir = bgmIR(1.25, 2.6);
+        if (ir) {
+          rev = AC.createConvolver(); rev.buffer = ir;
+          revSend = AC.createGain(); revSend.gain.value = 0.34;
+          revSend.connect(rev); rev.connect(duck);
+        }
+      } catch (e2) { rev = null; revSend = null; }
+
+      var dl = AC.createDelay ? AC.createDelay(1.0) : null;
+      var dlOut = null, dlIn = null;
+      try {
+        if (dl) {
+          dl.delayTime.value = Math.min(0.6, 60 / 128 * 0.75);
+          var fb = AC.createGain(); fb.gain.value = 0.28;
+          dlOut = AC.createGain(); dlOut.gain.value = 0.30;
+          dlIn = AC.createGain(); dlIn.gain.value = 1;
+          dlIn.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dlOut); dlOut.connect(duck);
+        }
+      } catch (e3) { dl = null; dlIn = null; dlOut = null; }
+
+      MG = { duck: duck, flt: flt, comp: comp, out: out, rev: rev, revSend: revSend, dl: dl, dlIn: dlIn, dlOut: dlOut };
+      bgmNoise();
+    } catch (e) { MG = null; }
+    return MG;
+  }
+
+  function bgmApplyLevel() {
+    if (!MG || !AC) return;
+    var audible = BGM.on && S.soundOn;
+    var target = audible ? (BGM.scene === 'game' ? 0.30 : 0.17) : 0;
+    try {
+      var t = AC.currentTime;
+      var g = MG.out.gain;
+      if (g.cancelScheduledValues) g.cancelScheduledValues(t);
+      if (g.setTargetAtTime) g.setTargetAtTime(target, t, 0.06);
+      else g.value = target;
+    } catch (e) { try { MG.out.gain.value = target; } catch (e2) { } }
+  }
+
+  function bgmPump(t) {
+    if (!MG) return;
+    try {
+      var g = MG.duck.gain;
+      if (g.cancelScheduledValues) g.cancelScheduledValues(t);
+      if (g.setValueAtTime) g.setValueAtTime(0.33, t);
+      if (g.linearRampToValueAtTime) g.linearRampToValueAtTime(1, t + 0.24);
+    } catch (e) { }
+  }
+
+  /* ---------- 악기 ---------- */
+  function bgmKick(t, vel) {
+    if (!AC || !MG) return;
+    try {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(185, t);
+      o.frequency.exponentialRampToValueAtTime(58, t + 0.05);
+      o.frequency.exponentialRampToValueAtTime(43, t + 0.19);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.92, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.30);
+      o.connect(g); g.connect(MG.duck);
+      o.start(t); o.stop(t + 0.33);
+      var n = AC.createBufferSource();
+      n.buffer = bgmNoise();
+      if (n.buffer) {
+        var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600;
+        var ng = AC.createGain();
+        ng.gain.setValueAtTime(vel * 0.42, t);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+        n.connect(hp); hp.connect(ng); ng.connect(MG.duck);
+        n.start(t, Math.random() * 0.4, 0.03);
+        n.stop(t + 0.035);
+      }
+      bgmPump(t);
+    } catch (e) { }
+  }
+
+  function bgmClap(t, vel) {
+    if (!AC || !MG) return;
+    var buf = bgmNoise(); if (!buf) return;
+    for (var i = 0; i < 3; i++) {
+      try {
+        var n = AC.createBufferSource(); n.buffer = buf;
+        var bp = AC.createBiquadFilter(); bp.type = 'bandpass';
+        bp.frequency.value = 1720 + i * 240; bp.Q.value = 1.1;
+        var g = AC.createGain();
+        var tt = t + i * 0.013;
+        g.gain.setValueAtTime(0.0001, tt);
+        g.gain.linearRampToValueAtTime(vel * (0.30 - i * 0.055), tt + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, tt + (i === 2 ? 0.15 : 0.05));
+        n.connect(bp); bp.connect(g); g.connect(MG.duck);
+        if (MG.revSend) g.connect(MG.revSend);
+        n.start(tt, Math.random() * 0.4, i === 2 ? 0.17 : 0.06);
+        n.stop(tt + 0.19);
+      } catch (e) { }
+    }
+  }
+
+  function bgmHat(t, vel, open) {
+    if (!AC || !MG) return;
+    var buf = bgmNoise(); if (!buf) return;
+    try {
+      var n = AC.createBufferSource(); n.buffer = buf;
+      var hp = AC.createBiquadFilter(); hp.type = 'highpass';
+      hp.frequency.value = open ? 6900 : 8800;
+      var g = AC.createGain();
+      var d = open ? 0.18 : 0.042;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.42, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      n.connect(hp); hp.connect(g); g.connect(MG.duck);
+      n.start(t, Math.random() * 0.5, d + 0.02);
+      n.stop(t + d + 0.03);
+    } catch (e) { }
+  }
+
+  function bgmCrash(t) {
+    if (!AC || !MG) return;
+    var buf = bgmNoise(); if (!buf) return;
+    try {
+      var n = AC.createBufferSource(); n.buffer = buf;
+      var hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5200;
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.13, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      n.connect(hp); hp.connect(g); g.connect(MG.duck);
+      if (MG.revSend) g.connect(MG.revSend);
+      n.start(t, Math.random() * 0.2, 1.0);
+      n.stop(t + 0.95);
+    } catch (e) { }
+  }
+
+  function bgmRiser(t) {
+    if (!AC || !MG) return;
+    var buf = bgmNoise(); if (!buf) return;
+    try {
+      var n = AC.createBufferSource(); n.buffer = buf;
+      var bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.6;
+      bp.frequency.setValueAtTime(380, t);
+      bp.frequency.exponentialRampToValueAtTime(7600, t + 1.3);
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 1.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+      n.connect(bp); bp.connect(g); g.connect(MG.duck);
+      n.start(t, Math.random() * 0.2, 1.4);
+      n.stop(t + 1.36);
+    } catch (e) { }
+  }
+
+  function bgmBass(t, midi, dur, vel) {
+    if (!AC || !MG) return;
+    try {
+      var f = NOTE(midi);
+      var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5;
+      lp.frequency.setValueAtTime(1500, t);
+      lp.frequency.exponentialRampToValueAtTime(230, t + Math.min(0.24, dur));
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.26, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(vel * 0.11, t + dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      var o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+      o.connect(lp); lp.connect(g); g.connect(MG.duck);
+      o.start(t); o.stop(t + dur + 0.02);
+      var sub = AC.createOscillator(); sub.type = 'sine'; sub.frequency.value = f * 0.5;
+      var sg = AC.createGain(); sg.gain.value = 0.55;
+      sub.connect(sg); sg.connect(g);
+      sub.start(t); sub.stop(t + dur + 0.02);
+    } catch (e) { }
+  }
+
+  function bgmChord(t, chord, dur, vel, cut, atk, voices) {
+    if (!AC || !MG || !chord) return;
+    try {
+      var lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.value = cut || 2400; lp.Q.value = 0.8;
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.55, t + (atk || 0.04));
+      if (dur > 0.4) g.gain.linearRampToValueAtTime(vel * 0.42, t + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      lp.connect(g); g.connect(MG.duck);
+      if (MG.revSend) g.connect(MG.revSend);
+      var vc = voices || 3;
+      for (var i = 0; i < chord.length; i++) {
+        var f = NOTE(chord[i] + 12);
+        for (var d = 0; d < vc; d++) {
+          var o = AC.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = f;
+          o.detune.value = (d - (vc - 1) / 2) * 11;
+          var og = AC.createGain(); og.gain.value = (vc > 1 ? 0.052 : 0.10) / (vc > 1 ? 1 : 1);
+          o.connect(og); og.connect(lp);
+          o.start(t); o.stop(t + dur + 0.03);
+        }
+      }
+    } catch (e) { }
+  }
+
+  function bgmArp(t, midi, dur, vel) {
+    if (!AC || !MG) return;
+    try {
+      var o = AC.createOscillator(); o.type = 'square';
+      o.frequency.value = NOTE(midi);
+      var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5400;
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.19, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(lp); lp.connect(g); g.connect(MG.duck);
+      if (MG.dlIn) g.connect(MG.dlIn);
+      o.start(t); o.stop(t + dur + 0.01);
+    } catch (e) { }
+  }
+
+  function bgmLead(t, midi, dur, vel, wave) {
+    if (!AC || !MG) return;
+    try {
+      var f = NOTE(midi);
+      var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 1.2;
+      lp.frequency.setValueAtTime(5200, t);
+      lp.frequency.exponentialRampToValueAtTime(2400, t + dur);
+      var g = AC.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel * 0.20, t + 0.02);
+      g.gain.linearRampToValueAtTime(vel * 0.15, t + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      var o = AC.createOscillator(); o.type = wave || 'triangle'; o.frequency.value = f;
+      var o2 = AC.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = -9;
+      var g2 = AC.createGain(); g2.gain.value = 0.35;
+      o.connect(lp); o2.connect(g2); g2.connect(lp);
+      lp.connect(g); g.connect(MG.duck);
+      if (MG.revSend) g.connect(MG.revSend);
+      if (MG.dlIn) g.connect(MG.dlIn);
+      o.start(t); o.stop(t + dur + 0.03);
+      o2.start(t); o2.stop(t + dur + 0.03);
+    } catch (e) { }
+  }
+
+  /* ---------- 시퀀서 ---------- */
+  function bgmChordNote(chord, idx) {
+    if (!chord || !chord.length) return 60;
+    var oct = Math.floor(idx / chord.length);
+    return chord[((idx % chord.length) + chord.length) % chord.length] + oct * 12;
+  }
+
+  function bgmStep(t) {
+    var tr = BGM_TRACKS[BGM.trackIndex] || BGM_TRACKS[0];
+    var s = BGM.step;
+    var bar = Math.floor(s / 16) % 4;
+    var st = s % 16;
+    var block = Math.floor(s / 16) % 8;
+    var chorus = block >= 4;
+    var build = (block === 3 || block === 7) && st >= 8;
+    var game = BGM.scene === 'game';
+    var fever = game && BGM.fever;
+    var dur = BGM.stepDur;
+    var L = game ? 1 : 0.62;
+    var chord = tr.chords[bar];
+
+    /* 드럼 */
+    if (game) {
+      if (tr.kick === 'half') {
+        if (st === 0 || st === 10) bgmKick(t, (st === 0 ? 0.95 : 0.6) * (chorus ? 1 : 0.85));
+        if (fever && st === 6) bgmKick(t, 0.32);
+      } else {
+        if (st % 4 === 0) bgmKick(t, (chorus ? 0.98 : 0.88));
+        if (fever && st % 8 === 6) bgmKick(t, 0.34);
+      }
+      if (build) {
+        if (st % 2 === 0) bgmClap(t, 0.10 + (st - 8) * 0.035);
+      } else if (tr.kick === 'half') {
+        if (st === 8) bgmClap(t, 0.55);
+      } else if (st === 4 || st === 12) {
+        bgmClap(t, chorus ? 0.52 : 0.4);
+      }
+      if (st % 2 === 0) bgmHat(t, st % 4 === 2 ? 0.62 : 0.34, false);
+      else if (fever || chorus) bgmHat(t, 0.16, false);
+      if (st === 14) bgmHat(t, 0.5, true);
+      if (st === 0 && (block === 0 || block === 4)) bgmCrash(t);
+    } else {
+      /* 로비: 아주 옅은 하이햇만 */
+      if (st === 6 || st === 14) bgmHat(t, 0.11, false);
+    }
+
+    /* 베이스 (8분음표) */
+    if (st % 2 === 0) {
+      var bi = st >> 1;
+      var bpat = tr.bassPat[bi % tr.bassPat.length];
+      bgmBass(t, tr.bass[bar] + bpat, dur * 1.7, L * (game ? 0.95 : 0.5));
+    }
+
+    /* 코드 패드 (한 마디에 한 번) */
+    if (st === 0) {
+      bgmChord(t, chord, dur * 16 * 0.98, L * (game ? 1.0 : 0.85), 1500 + tr.bright * 2200, 0.05, 3);
+    }
+    /* 오프비트 스탭 코드 */
+    if (game && (st === 2 || st === 6 || st === 10 || st === 14)) {
+      bgmChord(t, chord, dur * 0.85, L * (chorus ? 0.5 : 0.34), 2600 + tr.bright * 3000, 0.006, 2);
+    }
+
+    /* 아르페지오 */
+    if (game || st % 2 === 0) {
+      var ai = tr.arp[st % tr.arp.length];
+      var an = bgmChordNote(chord, ai) + 12 + (chorus || fever ? 12 : 0);
+      bgmArp(t, an, dur * (game ? 0.85 : 1.7), L * (game ? 0.85 : 0.55));
+    }
+
+    /* 리드 훅 (코러스 또는 로비) */
+    if (chorus || !game) {
+      var hs = s % 32;
+      for (var i = 0; i < tr.hooks.length; i++) {
+        var h = tr.hooks[i];
+        if (h[0] === hs) bgmLead(t, h[1], dur * h[2] * 0.95, L * (chorus ? 1 : 0.6), tr.leadWave);
+      }
+    }
+  }
+
+  function bgmSchedule() {
+    if (!AC || !MG || !BGM.playing) return;
+    if (AC.state && AC.state !== 'running') { BGM.nextTime = 0; return; }
+    var now = AC.currentTime;
+    if (!BGM.nextTime || BGM.nextTime < now - 0.25) BGM.nextTime = now + 0.04;
+    var guard = 0;
+    while (BGM.nextTime < now + 0.14 && guard < 32) {
+      try { bgmStep(BGM.nextTime); } catch (e) { }
+      BGM.nextTime += BGM.stepDur;
+      BGM.step++;
+      BGM.plays++;
+      guard++;
+    }
+  }
+
+  function bgmPlay() {
+    if (!AC) return false;
+    if (BGM.playing) { bgmApplyLevel(); return true; }
+    var d = bgmBuild();
+    if (!d) return false;
+    BGM.playing = true;
+    BGM.started = true;
+    BGM.step = 0;
+    BGM.nextTime = AC.currentTime + 0.06;
+    bgmApplyLevel();
+    if (!BGM.timer && typeof window !== 'undefined' && window.setInterval) {
+      try { BGM.timer = window.setInterval(bgmSchedule, 25); } catch (e) { BGM.timer = null; }
+    }
+    return true;
+  }
+
+  function bgmStop() {
+    BGM.playing = false;
+    if (BGM.timer && typeof window !== 'undefined' && window.clearInterval) {
+      try { window.clearInterval(BGM.timer); } catch (e) { }
+    }
+    BGM.timer = null;
+    if (MG && AC) {
+      try {
+        var t = AC.currentTime;
+        if (MG.out.gain.cancelScheduledValues) MG.out.gain.cancelScheduledValues(t);
+        if (MG.out.gain.setTargetAtTime) MG.out.gain.setTargetAtTime(0, t, 0.05);
+        else MG.out.gain.value = 0;
+      } catch (e) { }
+    }
+  }
+
+  /* 모바일 자동재생 정책: 첫 터치에서 AudioContext를 깨우고 재생 시작 */
+  function bgmUnlock() {
+    audioInit();
+    if (!AC) return false;
+    bgmBuild();
+    try { if (AC.state === 'suspended' && AC.resume) AC.resume(); } catch (e) { }
+    if (S.bgmOn && S.soundOn) return bgmPlay();
+    bgmApplyLevel();
+    return false;
+  }
+
+  function bgmScene(scene) {
+    BGM.scene = scene === 'game' ? 'game' : 'lobby';
+    if (MG && AC) {
+      var f = BGM.scene === 'game' ? 16000 : 1050;
+      if (BGM.fever && BGM.scene === 'game') f = 20000;
+      try {
+        if (MG.flt.frequency.setTargetAtTime) MG.flt.frequency.setTargetAtTime(f, AC.currentTime, 0.12);
+        else MG.flt.frequency.value = f;
+      } catch (e) { }
+    }
+    bgmApplyLevel();
+    return BGM.scene;
+  }
+
+  function bgmFever(on) {
+    on = !!on;
+    if (BGM.fever === on) return BGM.fever;
+    BGM.fever = on;
+    if (MG && AC) {
+      var f = BGM.scene === 'game' ? (on ? 20000 : 16000) : 1050;
+      try {
+        if (MG.flt.frequency.setTargetAtTime) MG.flt.frequency.setTargetAtTime(f, AC.currentTime, 0.1);
+        else MG.flt.frequency.value = f;
+      } catch (e) { }
+      if (on) bgmRiser(AC.currentTime);
+    }
+    return BGM.fever;
+  }
+
+  /* ---------- 트랙 선택 · 설정 ---------- */
+  function bgmIdIndex(id) {
+    for (var i = 0; i < BGM_TRACKS.length; i++) if (BGM_TRACKS[i].id === id) return i;
+    return 0;
+  }
+  function bgmTrack() { return BGM_TRACKS[BGM.trackIndex] || BGM_TRACKS[0]; }
+
+  function bgmState() {
+    return {
+      on: S.bgmOn, track: bgmTrack().id, trackIndex: BGM.trackIndex, name: bgmTrack().name,
+      scene: BGM.scene, playing: BGM.playing, fever: BGM.fever, step: BGM.step,
+      context: AC ? (AC.state || 'unknown') : 'none', gain: MG ? MG.out.gain.value : 0
+    };
+  }
+
+  function setBgmOn(on, silent) {
+    S.bgmOn = !!on;
+    BGM.on = S.bgmOn;
+    if (!silent) setStore('od_bgm', S.bgmOn ? '1' : '0');
+    if (S.bgmOn && S.soundOn) bgmUnlock(); else bgmStop();
+    bgmApplyLevel();
+    bgmSyncIcons();
+    if (S.sheet === 'bgm') renderBgmSheet();
+    return S.bgmOn;
+  }
+
+  function setBgmTrack(id, silent) {
+    var idx = bgmIdIndex(id);
+    BGM.trackIndex = idx;
+    S.bgmTrack = BGM_TRACKS[idx].id;
+    BGM.stepDur = 60 / BGM_TRACKS[idx].bpm / 4;
+    if (!silent) setStore('od_track', S.bgmTrack);
+    if (AC && BGM.playing) { BGM.step = 0; BGM.nextTime = AC.currentTime + 0.08; }
+    bgmSyncIcons();
+    if (S.sheet === 'bgm') renderBgmSheet();
+    return S.bgmTrack;
+  }
+
+  function cycleBgmTrack() {
+    var idx = (BGM.trackIndex + 1) % BGM_TRACKS.length;
+    setBgmTrack(BGM_TRACKS[idx].id, false);
+    if (S.mode === 'playing') addPopup(S.core.x, S.core.y - 62, '🎵 ' + bgmTrack().name, S.pal.prism[2] || '#9fe6ff', 15);
+    note(7, 0.12, 0.05, 'sine');
+    return bgmTrack().id;
+  }
+
+  function bgmSyncIcons() {
+    var off = !S.bgmOn;
+    var ids = ['btnMusic', 'btnMusicLobby'];
+    for (var i = 0; i < ids.length; i++) {
+      var b = document.getElementById(ids[i]);
+      if (!b) continue;
+      if (b.classList) b.classList.toggle('off', off);
+      if (b.setAttribute) b.setAttribute('aria-label', off ? '배경음악 켜기' : '배경음악');
+    }
+  }
+
+  function renderBgmSheet() {
+    var list = document.getElementById('bgmList');
+    if (!list) return;
+    var html = '';
+    html += '<div class="bgm-row toggle' + (S.bgmOn ? ' on' : '') + '" data-bgm-act="toggle">'
+      + '<div class="bgm-sw">' + (S.bgmOn ? '🎵' : '🔇') + '</div>'
+      + '<div class="core-info"><div class="core-nm">배경음악</div>'
+      + '<div class="core-ds">' + (S.bgmOn ? '켜짐 · 트랙을 눌러 바꾸세요' : '꺼짐 · 눌러서 켜기') + '</div></div>'
+      + '<span class="bgm-pill' + (S.bgmOn ? ' on' : '') + '">' + (S.bgmOn ? 'ON' : 'OFF') + '</span></div>';
+    for (var i = 0; i < BGM_TRACKS.length; i++) {
+      var t = BGM_TRACKS[i], on = i === BGM.trackIndex;
+      var eq = '<i></i><i></i><i></i><i></i><i></i>';
+      html += '<div class="bgm-row' + (on ? ' on' : '') + '" data-bgm-act="track" data-id="' + t.id + '">'
+        + '<div class="bgm-eq">' + eq + '</div>'
+        + '<div class="core-info"><div class="core-nm">' + t.name
+        + '<span class="rar" style="background:#9fb2dd22;color:#c9d8ff;border-color:#9fb2dd66">' + t.key + '</span></div>'
+        + '<div class="core-ds">' + t.tag + ' · ' + t.bpm + ' BPM</div></div>'
+        + '<button class="core-cta ' + (on ? 'cta-on' : 'cta-equip') + '"' + (on ? ' disabled' : '')
+        + ' data-bgm-act="track" data-id="' + t.id + '">' + (on ? '재생 중' : '재생') + '</button>'
+        + '</div>';
+    }
+    list.innerHTML = html;
+  }
+
+  function openBgmSheet() { openSheet('bgm'); }
+
+  /* 실제 재생 레벨 측정(레이아웃·오디오 확인용) */
+  function bgmMeter() {
+    if (!AC || !MG || !AC.createAnalyser) return null;
+    try {
+      if (!MG.meter) { MG.meter = AC.createAnalyser(); MG.meter.fftSize = 2048; MG.out.connect(MG.meter); }
+      var d = new Float32Array(MG.meter.fftSize);
+      MG.meter.getFloatTimeDomainData(d);
+      var peak = 0, sum = 0;
+      for (var i = 0; i < d.length; i++) { var v = d[i] < 0 ? -d[i] : d[i]; if (v > peak) peak = v; sum += v * v; }
+      return { peak: peak, rms: Math.sqrt(sum / d.length), state: AC.state || '', step: BGM.step };
+    } catch (e) { return null; }
+  }
+
+  /* BGM 출력을 몇 초 받아 2kHz 엔벨롭으로 돌려준다(리듬·레벨 검증용) */
+  function bgmCapture(sec) {
+    if (!AC || !MG || !AC.createScriptProcessor) return null;
+    try {
+      var sp = AC.createScriptProcessor(2048, 1, 1);
+      var chunks = [];
+      sp.onaudioprocess = function (e) {
+        var d = e.inputBuffer.getChannelData(0);
+        var c = new Float32Array(d.length);
+        for (var i = 0; i < d.length; i++) c[i] = d[i];
+        chunks.push(c);
+      };
+      MG.out.connect(sp);
+      var sink = AC.createGain(); sink.gain.value = 0;
+      sp.connect(sink); sink.connect(AC.destination);
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          try { MG.out.disconnect(sp); } catch (e) { }
+          var n = 0, i, j;
+          for (i = 0; i < chunks.length; i++) n += chunks[i].length;
+          var all = new Float32Array(n), k = 0;
+          for (i = 0; i < chunks.length; i++) { all.set(chunks[i], k); k += chunks[i].length; }
+          var sr = AC.sampleRate, w = Math.max(1, Math.floor(sr / 2000));
+          var env = [];
+          for (i = 0; i + w <= all.length; i += w) {
+            var mx = 0;
+            for (j = i; j < i + w; j++) { var v = all[j] < 0 ? -all[j] : all[j]; if (v > mx) mx = v; }
+            env.push(Math.round(mx * 1000) / 1000);
+          }
+          resolve({ rate: 2000, samples: n, sr: sr, env: env });
+        }, Math.max(0.5, sec) * 1000);
+      });
+    } catch (e) { return null; }
   }
 
   /* =====================================================================
@@ -1462,6 +2145,10 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     showHint(true);
     setTimeout(function () { showHint(false); }, 4200);
     audioInit();
+    /* 🎵 로비에서 부드럽게 깔리던 BGM이 풀 에너지로 전환 */
+    bgmUnlock();
+    bgmScene('game');
+    bgmFever(false);
   }
 
   function gameOver(reason) {
@@ -1477,6 +2164,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     showOverlay('over');
     shake(6);
     sfxHit();
+    bgmFever(false);
   }
 
   /* 판이 끝나면 트로피·코인·퀘스트·스타 드롭을 정산한다 */
@@ -1596,6 +2284,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     var lb = document.getElementById('lobby');
     if (lb) lb.classList.remove('hidden');
     setHudVisible(false);
+    bgmScene('lobby');
+    bgmFever(false);
     refreshLobby();
   }
   function hideLobby() {
@@ -1624,6 +2314,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     selectMode(S.gameMode, true);
     if (S.sheet === 'cores') renderCoreSheet();
     if (S.sheet === 'quests') renderQuestSheet();
+    if (S.sheet === 'bgm') renderBgmSheet();
   }
   function selectMode(id, silent) {
     if (!modeById(id)) id = 'classic';
@@ -1647,9 +2338,11 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   function openSheet(which) {
     closeSheet();
     S.sheet = which;
-    var el = document.getElementById(which === 'quests' ? 'questSheet' : 'coreSheet');
+    var el = document.getElementById(which === 'quests' ? 'questSheet' : (which === 'bgm' ? 'bgmSheet' : 'coreSheet'));
     if (el) el.classList.remove('hidden');
-    if (which === 'quests') renderQuestSheet(); else renderCoreSheet();
+    if (which === 'quests') renderQuestSheet();
+    else if (which === 'bgm') renderBgmSheet();
+    else renderCoreSheet();
     shotSound();
   }
   function closeSheet() {
@@ -1658,6 +2351,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     if (a) a.classList.add('hidden');
     var b = document.getElementById('questSheet');
     if (b) b.classList.add('hidden');
+    var c = document.getElementById('bgmSheet');
+    if (c) c.classList.add('hidden');
   }
   function shotSound() { note(4, 0.12, 0.05, 'sine'); }
 
@@ -2423,6 +3118,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     }
     S.nearAnchor = nearestAnchor(S.core, CFG.CAPTURE_R, true);
     if (S.hold && S.mode === 'playing' && !S.capAnchor) S.nearAnchor = null;
+    /* FEVER 진입/해제에 따라 BGM의 필터·하이햇 에너지를 올린다 */
+    if (BGM.fever !== S.fever) bgmFever(S.fever);
     trailStep(dt);
   }
 
@@ -2580,6 +3277,10 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     if (btn) btn.textContent = S.soundOn ? '🔊' : '🔇';
     setText('btnSoundLobby', S.soundOn ? '🔊' : '🔇');
     if (S.soundOn) { audioInit(); note(4, 0.14, 0.07, 'sine'); }
+    /* 전체 음소거는 BGM에도 그대로 적용된다 */
+    if (S.soundOn) { if (S.bgmOn) bgmUnlock(); } else { bgmStop(); }
+    bgmApplyLevel();
+    bgmSyncIcons();
     return S.soundOn;
   }
 
@@ -3724,7 +4425,12 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       window.addEventListener('keyup', function (e) {
         if (e.code === 'Space') { if (e.preventDefault) e.preventDefault(); release(); }
       });
-      document.addEventListener('visibilitychange', function () { lastTs = 0; });
+      document.addEventListener('visibilitychange', function () {
+        lastTs = 0;
+        /* 다른 탭·앱으로 가면 BGM을 멈추고 돌아오면 다시 켠다 */
+        if (document.hidden) { if (BGM.playing) { BGM.resume = true; bgmStop(); } }
+        else if (BGM.resume) { BGM.resume = false; if (S.bgmOn && S.soundOn) bgmUnlock(); }
+      });
     }
     var bs = document.getElementById('btnSound');
     if (bs) bs.addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); toggleSound(); });
@@ -3750,6 +4456,10 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     on('questClose', function () { closeSheet(); });
     on('btnThemeLobby', function () { toggleTheme(); });
     on('btnSoundLobby', function () { toggleSound(); });
+    on('btnMusicLobby', function () { bgmUnlock(); openBgmSheet(); });
+    on('btnMusic', function () { bgmUnlock(); cycleBgmTrack(); });
+    on('bgmClose', function () { closeSheet(); });
+    on('bgmSheet', function () { closeSheet(); });
     on('btnLobbyBack', function () { showLobby(); });
     on('btnQuit', function () { quitRun(); });
     on('coreSheet', function () { closeSheet(); });
@@ -3757,6 +4467,30 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     var cp = document.getElementById('coreSheet');
     if (cp && cp.querySelector && cp.querySelector('.sheet-panel') && cp.querySelector('.sheet-panel').addEventListener) {
       cp.querySelector('.sheet-panel').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); });
+    }
+    var bp2 = document.getElementById('bgmSheet');
+    if (bp2 && bp2.querySelector && bp2.querySelector('.sheet-panel') && bp2.querySelector('.sheet-panel').addEventListener) {
+      bp2.querySelector('.sheet-panel').addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); });
+    }
+
+    /* 🎵 BGM 시트: 트랙 선택 · 켜기/끄기 (위임 클릭) */
+    var bl = document.getElementById('bgmList');
+    if (bl) bl.addEventListener('click', function (e) {
+      var t = e && e.target;
+      while (t && t.getAttribute && !t.getAttribute('data-bgm-act')) t = t.parentNode;
+      if (!t || !t.getAttribute) return;
+      var act = t.getAttribute('data-bgm-act');
+      if (act === 'toggle') { setBgmOn(!S.bgmOn, false); }
+      else if (act === 'track') {
+        setBgmTrack(t.getAttribute('data-id'), false);
+        bgmUnlock();
+        note(7, 0.12, 0.05, 'sine');
+      }
+    });
+
+    /* 🎵 모바일 자동재생 정책: 화면을 처음 만지는 순간 AudioContext를 깨운다 */
+    if (document && document.addEventListener) {
+      document.addEventListener('pointerdown', function () { if (!BGM.playing) bgmUnlock(); }, true);
     }
 
     /* 코어 목록 · 퀘스트 목록 · 모드 카드: 위임 클릭 */
@@ -3807,6 +4541,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     var bs0 = document.getElementById('btnSound');
     if (bs0) bs0.textContent = S.soundOn ? '🔊' : '🔇';
     setText('btnSoundLobby', S.soundOn ? '🔊' : '🔇');
+    bgmSyncIcons();
     applyTheme(S.themeId, true);
     resize();
     makeStars();
@@ -3849,6 +4584,13 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     applyDropReward: applyDropReward, refreshDrops: refreshDrops, saveDrops: saveDrops,
     earnDrops: earnDrops, dayKey: dayKey, todayWins: todayWins, limitedCoreOfTier: limitedCoreOfTier,
     setDropRand: function (fn) { S.dropRand = fn || null; },
+    /* 🎵 BGM */
+    BGM: BGM, BGM_TRACKS: BGM_TRACKS, bgmTrack: bgmTrack, bgmState: bgmState,
+    setBgmOn: setBgmOn, setBgmTrack: setBgmTrack, cycleBgmTrack: cycleBgmTrack,
+    bgmScene: bgmScene, bgmFever: bgmFever, bgmUnlock: bgmUnlock, bgmStop: bgmStop,
+    bgmPlay: bgmPlay, bgmApplyLevel: bgmApplyLevel, bgmBuild: bgmBuild,
+    renderBgmSheet: renderBgmSheet, openBgmSheet: openBgmSheet, bgmSyncIcons: bgmSyncIcons,
+    bgmMeter: bgmMeter, bgmCapture: bgmCapture,
     clearField: function () { S.anchors = []; S.prisms = []; S.spikes = []; S.particles = []; S.rings = []; S.popups = []; },
     spawnPrism: function (x, y) { var p = { x: x, y: y, s: 12, rot: 0, vr: 1, hue: 0.1, ph: 0, dead: false }; S.prisms.push(p); return p; },
     spawnSpike: function (x, y) { var s = { x: x, y: y, r: 14, rot: 0, vr: 1, dead: false }; S.spikes.push(s); return s; },
