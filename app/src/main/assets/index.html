@@ -2363,9 +2363,9 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 
     /* --- 두꺼운 어두운 외곽선 (브롤풍 실루엣) --- */
     g.save();
-    g.fillStyle = 'rgba(5,8,20,0.92)';
+    g.fillStyle = 'rgba(9,13,30,0.82)';
     g.translate(x, y);
-    var osc = 1.12;
+    var osc = 1.055;
     if (sk.shape === 'blade') {
       g.rotate(Math.sin(t * 1.4) * 0.22);
       g.beginPath();
@@ -2804,9 +2804,9 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     g.clearRect(0, 0, w, h);
 
     var cx = w * 0.5;
-    var R = Math.min(w * 0.21, h * 0.26, 56);
+    var R = Math.min(w * 0.23, h * 0.26, 64);
     if (R < 12) R = 12;
-    var baseY = h * 0.76;
+    var baseY = h * 0.78;
     var bob = Math.sin(t * 1.7) * Math.min(8, h * 0.022);
 
     /* 뒤 조명 */
