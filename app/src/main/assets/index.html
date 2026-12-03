@@ -278,15 +278,16 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 .landscape .lb-side{gap:7px;}
 .landscape .brb{width:60px;height:52px;border-radius:14px;}
 .landscape .brb .bico{font-size:18px;}
-.landscape .lb-stage{max-width:52%;}
-.landscape .lb-bottom{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);
-  left:calc(env(safe-area-inset-left,0px) + 84px);align-items:flex-end;}
-.landscape .lb-modes{max-width:300px;align-self:flex-end;}
-.landscape .mode-card{flex-direction:row;align-items:center;gap:5px;padding:5px 8px;}
+.landscape .lb-stage{max-width:none;}
+.landscape .lb-bottom{position:static;justify-content:space-between;align-items:flex-end;
+  padding:0 2px 0 0;}
+.landscape .lb-modes{flex:0 1 auto;width:auto;max-width:48%;align-self:flex-end;}
+.landscape .mode-card{flex-direction:row;align-items:center;gap:5px;padding:5px 9px;}
 .landscape .mode-card .ms{font-size:8px;}
-.landscape .play-btn{width:128px;height:74px;border-radius:18px;}
-.landscape .play-btn span{font-size:34px;}
+.landscape .play-btn{width:126px;height:70px;border-radius:18px;}
+.landscape .play-btn span{font-size:33px;}
 .landscape .stage-info{bottom:0;}
+.landscape .si-tap{display:none;}
 .landscape #lobby .lb-trophy i{display:none;}
 
 /* ---------- 모달 시트 ---------- */
@@ -2360,6 +2361,35 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       g.globalCompositeOperation = 'source-over';
     }
 
+    /* --- 두꺼운 어두운 외곽선 (브롤풍 실루엣) --- */
+    g.save();
+    g.fillStyle = 'rgba(5,8,20,0.92)';
+    g.translate(x, y);
+    var osc = 1.12;
+    if (sk.shape === 'blade') {
+      g.rotate(Math.sin(t * 1.4) * 0.22);
+      g.beginPath();
+      g.moveTo(0, -R * 1.08 * osc);
+      g.lineTo(R * 0.86 * osc, 0);
+      g.lineTo(0, R * 1.08 * osc);
+      g.lineTo(-R * 0.86 * osc, 0);
+      g.closePath();
+      g.fill();
+    } else if (sk.shape === 'slime') {
+      g.beginPath();
+      for (var o2 = 0; o2 <= 22; o2++) {
+        var to = (o2 / 22) * TAU;
+        var ro = R * osc * (1 + 0.09 * Math.sin(to * 3 + t * 5) + 0.05 * Math.sin(to * 5 - t * 3));
+        var ox2 = Math.cos(to) * ro * 1.04, oy2 = Math.sin(to) * ro * 0.96;
+        if (o2 === 0) g.moveTo(ox2, oy2); else g.lineTo(ox2, oy2);
+      }
+      g.closePath();
+      g.fill();
+    } else {
+      g.beginPath(); g.arc(0, 0, R * osc, 0, TAU); g.fill();
+    }
+    g.restore();
+
     /* --- 코어 몸체 --- */
     if (sk.shape === 'blade') {
       g.save();
@@ -2774,7 +2804,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     g.clearRect(0, 0, w, h);
 
     var cx = w * 0.5;
-    var R = Math.min(w * 0.19, h * 0.235, 46);
+    var R = Math.min(w * 0.21, h * 0.26, 56);
     if (R < 12) R = 12;
     var baseY = h * 0.76;
     var bob = Math.sin(t * 1.7) * Math.min(8, h * 0.022);
