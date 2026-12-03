@@ -139,8 +139,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 /* ---------- 상단 바 ---------- */
 .lb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex:none;position:relative;}
 .lb-brand{
-  position:absolute;left:50%;top:1px;transform:translateX(-50%);text-align:center;
-  pointer-events:none;opacity:.92;
+  position:absolute;left:50%;top:4px;transform:translateX(-50%);text-align:center;
+  pointer-events:none;opacity:.94;z-index:3;
 }
 .lb-brand b{
   display:block;font-family:'Barlow Condensed',Jua,sans-serif;font-weight:700;
@@ -152,8 +152,10 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   color:#9fb2dd;
 }
 @media (max-width:400px){
-  .lb-brand b{font-size:12.5px;letter-spacing:.12em;}
-  .lb-brand i{display:none;}
+  .lb-brand{top:64px;}
+  .lb-brand b{font-size:26px;letter-spacing:.18em;
+    text-shadow:0 0 22px var(--glow),0 0 46px rgba(120,200,255,.4),0 3px 0 rgba(0,0,0,.4);}
+  .lb-brand i{font-size:8.5px;letter-spacing:.42em;margin-top:4px;}
 }
 .lb-me{
   display:flex;align-items:center;gap:7px;min-width:0;padding:4px 11px 4px 4px;border-radius:15px;
@@ -525,8 +527,9 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
         <button class="ico" id="btnThemeLobby" aria-label="테마 바꾸기">🎨</button>
         <button class="ico" id="btnSoundLobby" aria-label="소리 켜기/끄기">🔊</button>
       </div>
-      <div class="lb-brand"><b>ORBIT DASH</b><i>오르빗 대시</i></div>
     </header>
+
+    <div class="lb-brand"><b>ORBIT DASH</b><i>오르빗 대시</i></div>
 
     <div class="lb-mid">
       <nav class="lb-side">
