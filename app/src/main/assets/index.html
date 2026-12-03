@@ -542,7 +542,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   --dropColor:#22c55e;--dropSoft:rgba(34,197,94,.34);--dropGlow:rgba(34,197,94,.55);
   display:flex;
   padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);
-  background:radial-gradient(78% 58% at 50% 44%,rgba(36,16,68,.95) 0%,rgba(6,7,20,.985) 62%,#02030a 100%);
+  background:radial-gradient(78% 58% at 50% 44%,#1d0e3a 0%,#070818 62%,#02030a 100%);
   transition:opacity .22s ease,color .2s ease;
 }
 #dropOver.hidden{opacity:0;visibility:hidden;pointer-events:none;}
@@ -569,11 +569,11 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 }
 .drop-stage{
   position:relative;flex:none;
-  width:min(70vw,40vh,300px);height:min(70vw,40vh,300px);
+  width:min(70vw,52vh,320px);height:min(70vw,52vh,320px);
   display:flex;align-items:center;justify-content:center;
   transition:width .34s cubic-bezier(.2,.9,.25,1.1),height .34s cubic-bezier(.2,.9,.25,1.1);
 }
-#dropOver.revealed .drop-stage{width:min(42vw,22vh,170px);height:min(42vw,22vh,170px);}
+#dropOver.revealed .drop-stage{width:min(42vw,24vh,180px);height:min(42vw,24vh,180px);}
 .drop-stage.shA{animation:dropShakeA .34s ease-out;}
 .drop-stage.shB{animation:dropShakeB .34s ease-out;}
 @keyframes dropShakeA{0%{transform:translate3d(0,0,0) scale(1);}22%{transform:translate3d(-8px,3px,0) scale(1.06);}48%{transform:translate3d(6px,-4px,0) scale(1.02);}72%{transform:translate3d(-3px,2px,0) scale(1.03);}100%{transform:none;}}
@@ -688,8 +688,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 .landscape .drop-ok{height:40px;margin-top:8px;}
 .landscape .drop-foot{margin-top:6px;}
 @media (max-height:430px){
-  .drop-stage{width:min(58vw,36vh,220px);height:min(58vw,36vh,220px);}
-  #dropOver.revealed .drop-stage{width:min(34vw,18vh,130px);height:min(34vw,18vh,130px);}
+  .drop-stage{width:min(64vw,50vh,260px);height:min(64vw,50vh,260px);}
+  #dropOver.revealed .drop-stage{width:min(34vw,20vh,140px);height:min(34vw,20vh,140px);}
   .drop-tier{font-size:12px;}
   .drop-hint{font-size:13px;margin-top:6px;}
 }
