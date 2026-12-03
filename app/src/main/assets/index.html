@@ -151,6 +151,10 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   display:block;margin-top:2px;font-style:normal;font-size:8px;letter-spacing:.32em;
   color:#9fb2dd;
 }
+@media (max-width:400px){
+  .lb-brand b{font-size:13px;letter-spacing:.14em;}
+  .lb-brand i{font-size:7px;letter-spacing:.26em;}
+}
 .lb-me{
   display:flex;align-items:center;gap:7px;min-width:0;padding:4px 11px 4px 4px;border-radius:15px;
   background:linear-gradient(180deg,rgba(38,50,104,.95),rgba(14,20,52,.96));
@@ -228,8 +232,9 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 .si-name{font-family:Jua,sans-serif;font-size:13px;color:#fff;letter-spacing:.02em;white-space:nowrap;}
 .si-rar{font-size:8.5px;font-weight:800;letter-spacing:.06em;padding:1px 5px;border-radius:5px;
   background:rgba(255,255,255,.12);border:1.5px solid rgba(0,0,0,.5);}
-.si-perk{font-size:9.5px;color:#b9c8ec;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.8);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.si-perk{font-size:9.5px;color:#d3e0ff;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.85);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  background:rgba(6,10,28,.5);padding:1px 8px;border-radius:7px;}
 .si-tap{font-size:8.5px;letter-spacing:.12em;color:#8fa3d4;opacity:.9;}
 
 /* ---------- 하단: 모드 + PLAY! ---------- */
@@ -2823,26 +2828,27 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     var baseY = h * 0.78;
     var bob = Math.sin(t * 1.7) * Math.min(8, h * 0.022);
 
-    /* 뒤 조명 */
-    var sp = g.createRadialGradient(cx, baseY - R * 1.2, 0, cx, baseY - R * 1.2, Math.max(w, h) * 0.62);
-    sp.addColorStop(0, hexA(sk.glow, 0.2));
-    sp.addColorStop(0.45, hexA(sk.glow, 0.06));
+    /* 코어 주변 글로우 (캔버스 끝까지 번지지 않게 코어 근처만) */
+    var sp = g.createRadialGradient(cx, baseY - R * 1.6, 0, cx, baseY - R * 1.6, R * 5);
+    sp.addColorStop(0, hexA(sk.glow, 0.24));
+    sp.addColorStop(0.45, hexA(sk.glow, 0.09));
     sp.addColorStop(1, hexA(sk.glow, 0));
     g.fillStyle = sp;
-    g.fillRect(0, 0, w, h);
+    g.beginPath(); g.arc(cx, baseY - R * 1.6, R * 5, 0, TAU); g.fill();
 
     /* 광선 빔 */
     g.save();
     g.globalCompositeOperation = 'lighter';
-    var beam = g.createLinearGradient(cx, baseY, cx, baseY - h * 0.72);
-    beam.addColorStop(0, hexA(sk.glow, 0.26));
+    var beam = g.createLinearGradient(cx, baseY, cx, baseY - R * 5.5);
+    beam.addColorStop(0, hexA(sk.glow, 0.15));
+    beam.addColorStop(0.55, hexA(sk.glow, 0.05));
     beam.addColorStop(1, hexA(sk.glow, 0));
     g.fillStyle = beam;
     g.beginPath();
-    g.moveTo(cx - R * 0.5, baseY);
-    g.lineTo(cx - R * 2.1, baseY - h * 0.72);
-    g.lineTo(cx + R * 2.1, baseY - h * 0.72);
-    g.lineTo(cx + R * 0.5, baseY);
+    g.moveTo(cx - R * 0.45, baseY);
+    g.lineTo(cx - R * 1.6, baseY - R * 5.5);
+    g.lineTo(cx + R * 1.6, baseY - R * 5.5);
+    g.lineTo(cx + R * 0.45, baseY);
     g.closePath();
     g.fill();
     g.restore();
