@@ -482,6 +482,211 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   opacity:0;transition:opacity .35s ease;
 }
 #hint.on{opacity:1;animation:breathe 2.1s ease-in-out infinite;}
+
+/* =====================================================================
+   🎁 스타 드롭 — 한정 스킨 표시 · 로비 버튼 · 뽑기 오버레이
+   ===================================================================== */
+.core-row.limited{
+  background:linear-gradient(180deg,rgba(72,48,120,.95),rgba(28,18,54,.96));
+  box-shadow:0 3px 0 rgba(4,6,18,.8),0 0 0 1.5px rgba(255,215,94,.42);
+}
+.core-row.limited.equipped{
+  background:linear-gradient(180deg,#8a5a1f 0%,#4a2c0b 100%);
+  box-shadow:0 0 0 2px #060913,0 3px 0 rgba(4,6,18,.8),0 0 24px -6px rgba(255,210,90,.95);
+}
+.lim-tag{
+  display:inline-block;margin-right:4px;padding:1px 5px;border-radius:5px;
+  background:linear-gradient(90deg,#ffe9a3,#ffc02e 60%,#ff9f1c);
+  color:#3a1e00;font-size:7.5px;font-weight:800;letter-spacing:.02em;
+  box-shadow:0 1px 0 rgba(0,0,0,.35);
+}
+.cta-limited{background:linear-gradient(180deg,#8a68c9,#4a2f80);color:#f4e9ff;}
+
+/* 로비 사이드 버튼 */
+.brb.drop{background:linear-gradient(180deg,#a86bff 0%,#6a2ad8 58%,#43179a 100%);}
+.brb.drop.has{animation:dropPulse 1.9s ease-in-out infinite;}
+@keyframes dropPulse{
+  0%,100%{box-shadow:0 4px 0 #080c22,inset 0 2px 0 rgba(255,255,255,.32),0 0 0 rgba(255,206,92,0);}
+  50%{box-shadow:0 4px 0 #080c22,inset 0 2px 0 rgba(255,255,255,.32),0 0 20px 1px rgba(255,206,92,.9);}
+}
+.dbadge{
+  position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:Jua,sans-serif;font-size:9.5px;line-height:1;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ff9aae,#ff2d55 70%);
+  border:2px solid #060913;box-shadow:0 0 10px rgba(255,60,90,.9);
+}
+.dbadge.gold{
+  background:radial-gradient(circle at 35% 30%,#fff6c9,#ffb800 70%);
+  color:#4a2600;box-shadow:0 0 12px rgba(255,200,60,1);
+}
+
+/* 결과 화면 */
+#over .res-row.rdrop{
+  background:linear-gradient(90deg,rgba(84,56,10,.9),rgba(34,22,8,.88));
+  color:#ffe9a3;
+}
+#over .res-row.rdrop b{color:#ffd75e;}
+#over .drop-open{
+  flex:none;width:100%;margin-top:9px;height:46px;
+  color:#3d1f00;background:linear-gradient(180deg,#fff3b0,#ffc93c 45%,#ff9f1c);
+  box-shadow:0 4px 0 #7c4a00,inset 0 2px 0 rgba(255,255,255,.75);
+  animation:dropGlowBtn 1.9s ease-in-out infinite;
+}
+@keyframes dropGlowBtn{0%,100%{filter:brightness(1);}50%{filter:brightness(1.12);}}
+.landscape #over .drop-open{height:40px;margin-top:6px;font-size:14px;}
+
+/* ---------- 뽑기 오버레이 ---------- */
+#dropOver{
+  position:absolute;inset:0;z-index:14;overflow-y:auto;overflow-x:hidden;
+  --dropColor:#22c55e;--dropSoft:rgba(34,197,94,.34);--dropGlow:rgba(34,197,94,.55);
+  display:flex;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px);
+  background:radial-gradient(78% 58% at 50% 44%,rgba(40,18,74,.9) 0%,rgba(7,8,24,.96) 66%,rgba(2,3,10,1) 100%);
+  transition:opacity .22s ease,color .2s ease;
+}
+#dropOver.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+#dropOver::before{
+  content:'';position:absolute;inset:0;pointer-events:none;opacity:.8;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 22%,rgba(255,255,255,.9),transparent 60%),
+    radial-gradient(1.4px 1.4px at 78% 14%,rgba(190,220,255,.85),transparent 60%),
+    radial-gradient(2px 2px at 62% 76%,rgba(255,240,190,.8),transparent 60%),
+    radial-gradient(1.4px 1.4px at 22% 70%,rgba(255,255,255,.7),transparent 60%),
+    radial-gradient(1.2px 1.2px at 88% 56%,rgba(220,200,255,.8),transparent 60%),
+    radial-gradient(1.2px 1.2px at 44% 8%,rgba(255,255,255,.7),transparent 60%);
+  animation:breathe 3.6s ease-in-out infinite;
+}
+.drop-wrap{
+  position:relative;margin:auto;width:100%;max-width:420px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.drop-tier{
+  flex:none;font-family:'Barlow Condensed',Jua,sans-serif;font-weight:700;
+  font-size:15px;letter-spacing:.3em;color:var(--dropColor);
+  text-shadow:0 0 16px var(--dropGlow),0 2px 0 rgba(0,0,0,.5);
+  transition:color .2s ease,text-shadow .2s ease;
+}
+.drop-stage{
+  position:relative;flex:none;
+  width:min(70vw,40vh,300px);height:min(70vw,40vh,300px);
+  display:flex;align-items:center;justify-content:center;
+  transition:width .34s cubic-bezier(.2,.9,.25,1.1),height .34s cubic-bezier(.2,.9,.25,1.1);
+}
+#dropOver.revealed .drop-stage{width:min(42vw,22vh,170px);height:min(42vw,22vh,170px);}
+.drop-stage.shA{animation:dropShakeA .34s ease-out;}
+.drop-stage.shB{animation:dropShakeB .34s ease-out;}
+@keyframes dropShakeA{0%{transform:translate3d(0,0,0) scale(1);}22%{transform:translate3d(-8px,3px,0) scale(1.06);}48%{transform:translate3d(6px,-4px,0) scale(1.02);}72%{transform:translate3d(-3px,2px,0) scale(1.03);}100%{transform:none;}}
+@keyframes dropShakeB{0%{transform:translate3d(0,0,0) scale(1);}26%{transform:translate3d(8px,-3px,0) scale(1.06);}52%{transform:translate3d(-6px,4px,0) scale(1.02);}76%{transform:translate3d(3px,-2px,0) scale(1.03);}100%{transform:none;}}
+.drop-rays{
+  position:absolute;inset:-22%;border-radius:50%;pointer-events:none;opacity:.7;
+  background:repeating-conic-gradient(from 0deg,var(--dropSoft) 0deg 5deg,transparent 5deg 20deg);
+  -webkit-mask-image:radial-gradient(circle,transparent 30%,#000 44%,#000 72%,transparent 90%);
+  mask-image:radial-gradient(circle,transparent 30%,#000 44%,#000 72%,transparent 90%);
+  animation:raysSpin 18s linear infinite;
+}
+.drop-rays.flA{animation:raysSpin 18s linear infinite,raysFlashA .42s ease-out;}
+.drop-rays.flB{animation:raysSpin 18s linear infinite,raysFlashB .42s ease-out;}
+@keyframes raysSpin{to{transform:rotate(360deg);}}
+@keyframes raysFlashA{0%{opacity:1;filter:brightness(2);}100%{opacity:.7;filter:none;}}
+@keyframes raysFlashB{0%{opacity:1;filter:brightness(2);}100%{opacity:.7;filter:none;}}
+.drop-glow{
+  position:absolute;inset:4%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,var(--dropGlow) 0%,transparent 62%);
+  filter:blur(9px);animation:breathe 2.6s ease-in-out infinite;
+}
+.drop-cube{
+  position:absolute;inset:18%;border-radius:26%;overflow:hidden;
+  background:linear-gradient(155deg,#fff8cd 0%,#ffd451 26%,#ffab21 52%,#c853ff 100%);
+  border:3px solid #180d02;
+  box-shadow:0 9px 0 #5a2c00,inset 0 7px 16px rgba(255,255,255,.62),
+             inset 0 -14px 24px rgba(120,40,0,.45),0 0 44px var(--dropGlow);
+  animation:cubeFloat 3s ease-in-out infinite;
+  transition:transform .3s ease,opacity .3s ease;
+}
+@keyframes cubeFloat{
+  0%,100%{transform:perspective(760px) rotateX(10deg) rotateY(-12deg) translateY(0) scale(1);}
+  50%{transform:perspective(760px) rotateX(6deg) rotateY(9deg) translateY(-8px) scale(1.03);}
+}
+.drop-cube .dc-band{
+  position:absolute;left:0;right:0;top:43%;height:17%;
+  background:linear-gradient(180deg,#ff78b6 0%,#ff3d86 52%,#c4186a 100%);
+  border-top:2px solid #180d02;border-bottom:2px solid #180d02;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5);
+}
+.drop-cube .dc-band::after{
+  content:'✦';position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);
+  font-size:min(8vw,4.2vh,30px);line-height:1;color:#fff6c9;
+  text-shadow:0 0 12px rgba(255,220,120,1),0 2px 0 rgba(0,0,0,.35);
+}
+.drop-cube .dc-shine{
+  position:absolute;left:7%;right:7%;top:5%;height:30%;border-radius:14px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0));
+}
+.drop-cube.opened{transform:scale(.2) rotate(24deg);opacity:0;animation:none;}
+.drop-burst{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:50%;}
+.drop-burst.go{animation:burstOut .72s ease-out;}
+@keyframes burstOut{
+  0%{opacity:1;box-shadow:0 0 0 0 var(--dropGlow);transform:scale(.4);}
+  60%{opacity:.9;box-shadow:0 0 90px 40px var(--dropGlow);transform:scale(1.12);}
+  100%{opacity:0;box-shadow:0 0 130px 70px transparent;transform:scale(1.3);}
+}
+.drop-card{
+  position:relative;flex:none;width:100%;max-width:290px;margin-top:2px;padding:11px 12px 10px;
+  border-radius:20px;text-align:center;
+  background:linear-gradient(180deg,rgba(30,24,66,.97) 0%,rgba(12,12,32,.98) 100%);
+  border:3px solid #060913;
+  box-shadow:0 0 0 2px var(--dropColor),0 0 34px -4px var(--dropGlow),inset 0 2px 0 rgba(255,255,255,.18);
+  animation:cardIn .4s cubic-bezier(.2,.9,.25,1.1);
+}
+.dc-tier{
+  font-family:'Barlow Condensed',Jua,sans-serif;font-weight:700;font-size:12px;
+  letter-spacing:.26em;color:var(--dropColor);text-shadow:0 0 12px var(--dropGlow);
+}
+.dc-ico{font-size:min(13vw,6vw,6vh,44px);line-height:1.1;margin:1px 0 2px;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));}
+.dc-name{font-family:Jua,sans-serif;font-size:16px;color:#fff;letter-spacing:.02em;
+  text-shadow:0 2px 0 rgba(0,0,0,.45);}
+.dc-desc{margin-top:4px;font-size:10px;line-height:1.4;color:#cdd9ff;}
+.drop-pips{flex:none;display:flex;gap:7px;margin-top:9px;}
+.drop-pips i{
+  width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.15);
+  border:1.5px solid rgba(255,255,255,.28);
+  transition:background .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+.drop-pips i.on{background:var(--dropColor);border-color:var(--dropColor);
+  box-shadow:0 0 10px var(--dropColor);transform:scale(1.16);}
+.drop-hint{
+  flex:none;margin-top:9px;text-align:center;font-family:Jua,sans-serif;font-size:15.5px;
+  color:#fff;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 16px var(--dropGlow);
+}
+.drop-hint b{color:var(--dropColor);font-weight:400;}
+.drop-ok{
+  flex:none;margin-top:11px;width:min(72%,250px);height:47px;
+  color:#3d1f00;background:linear-gradient(180deg,#fff0a6,#ffcc3f 45%,#ffa200);
+  box-shadow:0 4px 0 #7c4a00,inset 0 2px 0 rgba(255,255,255,.75);
+  text-shadow:0 1px 0 rgba(255,255,255,.55);
+}
+.drop-foot{flex:none;margin-top:9px;font-size:9px;letter-spacing:.04em;color:#8fa3d4;text-align:center;}
+.drop-x{
+  position:absolute;z-index:3;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);
+  width:34px;height:34px;border-radius:11px;border:2.5px solid #060913;
+  background:linear-gradient(180deg,#3a4874,#19203f);color:#dbe6ff;font-size:15px;line-height:1;cursor:pointer;
+  box-shadow:0 3px 0 rgba(4,6,18,.85),inset 0 2px 0 rgba(255,255,255,.18);
+}
+.landscape .drop-tier{font-size:13px;letter-spacing:.26em;}
+.landscape .drop-hint{font-size:14px;margin-top:7px;}
+.landscape .drop-pips{margin-top:6px;}
+.landscape .drop-card{padding:8px 10px 8px;max-width:320px;}
+.landscape .dc-name{font-size:15px;}
+.landscape .drop-ok{height:40px;margin-top:8px;}
+.landscape .drop-foot{margin-top:6px;}
+@media (max-height:430px){
+  .drop-stage{width:min(58vw,36vh,220px);height:min(58vw,36vh,220px);}
+  #dropOver.revealed .drop-stage{width:min(34vw,18vh,130px);height:min(34vw,18vh,130px);}
+  .drop-tier{font-size:12px;}
+  .drop-hint{font-size:13px;margin-top:6px;}
+}
 </style>
 </head>
 <body class="theme-cosmic">
@@ -533,6 +738,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       <nav class="lb-side">
         <button class="brb" id="btnCores" aria-label="코어 선택"><span class="bico">☄️</span><span class="btxt">코어</span></button>
         <button class="brb quest" id="btnQuests" aria-label="퀘스트"><span class="bico">📜</span><span class="btxt">퀘스트</span><i class="odot hidden" id="questDot"></i></button>
+        <button class="brb drop" id="btnDrops" aria-label="스타 드롭 열기"><span class="bico">🎁</span><span class="btxt">드롭</span><i class="dbadge" id="dropBadge">0</i></button>
       </nav>
       <div class="lb-stage" id="lbStage" role="button" aria-label="장착 코어 바꾸기">
         <canvas id="stage"></canvas>
@@ -559,7 +765,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       <div class="sheet-head">
         <div>
           <div class="sheet-title">코어</div>
-          <div class="sheet-sub">코인으로 해금하고 장착하면 인게임 코어·트레일이 바뀝니다</div>
+          <div class="sheet-sub">코인으로 해금 · 🎁 스타 드롭 전용 한정 스킨은 뽑기로만 획득</div>
         </div>
         <button class="sheet-x" id="coreClose" aria-label="닫기">✕</button>
       </div>
@@ -581,6 +787,30 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     </div>
   </div>
 
+  <!-- ================= 🎁 스타 드롭 (랜덤 뽑기) ================= -->
+  <div id="dropOver" class="hidden" role="dialog" aria-label="스타 드롭 열기">
+    <div class="drop-wrap">
+      <div class="drop-tier" id="dropTier">레어</div>
+      <div class="drop-stage" id="dropStage">
+        <div class="drop-rays" id="dropRays"></div>
+        <div class="drop-glow"></div>
+        <div class="drop-cube" id="dropCube"><i class="dc-band"></i><i class="dc-shine"></i></div>
+        <div class="drop-burst" id="dropBurst"></div>
+      </div>
+      <div class="drop-card hidden" id="dropCard">
+        <div class="dc-tier" id="dcTier">레어</div>
+        <div class="dc-ico" id="dcIcon">🪙</div>
+        <div class="dc-name" id="dcName">스타 코인</div>
+        <div class="dc-desc" id="dcDesc">🪙 코인 +50</div>
+      </div>
+      <div class="drop-pips" id="dropPips"></div>
+      <div class="drop-hint" id="dropHint">화면을 탭해서 상자를 흔들어라! <b>0/5</b></div>
+      <button class="rbtn drop-ok hidden" id="dropOk">받기</button>
+      <div class="drop-foot" id="dropFoot">오늘 승리 0/3 · 3·5승마다 보너스 드롭</div>
+    </div>
+    <button class="drop-x" id="dropClose" aria-label="닫기">✕</button>
+  </div>
+
   <!-- ================= 결과 화면 ================= -->
   <div id="over" class="overlay hidden">
     <div class="res-card">
@@ -592,8 +822,10 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
         <div class="res-row"><span class="rk">🏆</span><span>이번 판 트로피</span><b id="resTrophy">+0</b></div>
         <div class="res-row"><span class="rk">🪙</span><span>획득 코인</span><b id="resCoin">+0</b></div>
         <div class="res-row qn hidden" id="resQuest"><span class="rk">📜</span><span id="resQuestTxt">퀘스트 완료</span><b>보상 대기</b></div>
+        <div class="res-row rdrop hidden" id="resDrop"><span class="rk">🎁</span><span id="resDropTxt">스타 드롭</span><b id="resDropVal">+1</b></div>
       </div>
       <div class="res-tier" id="resTier">브론즈 · 🏆 0</div>
+      <button class="rbtn drop-open hidden" id="btnDropFromResult"><span id="btnDropFromResultTxt">🎁 스타 드롭 열기!</span></button>
       <div class="res-btns">
         <button class="rbtn tolobby" id="btnLobbyBack">로비로</button>
         <button class="rbtn again" id="btnAgain">다시 하기</button>
@@ -682,6 +914,31 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       perk: '보라빛 블랙홀 오라가 감싸는 코어',
       shape: 'void', glow: '#9b5cff',
       body: ['#1a1030', '#8a4bff', '#2a0f4a'], trail: ['#9b5cff', '#3a1c8c'], wing: ['#9b5cff', '#4a2bd6']
+    },
+    /* --- 🎁 스타 드롭 전용 한정 스킨 (코인 구매 불가) --- */
+    {
+      id: 'frost', name: '프로스트 크리스탈', emoji: '❄️', price: 0,
+      limited: true, dropTier: 2,
+      rarity: '영웅', rarColor: '#a855f7',
+      perk: '얼음 결정 코어 · 빙결 시안 잔상',
+      shape: 'frost', glow: '#7fe9ff',
+      body: ['#ffffff', '#c6f7ff', '#3fa9ff'], trail: ['#c6f7ff', '#4fa8ff'], wing: ['#c6f7ff', '#7fe9ff']
+    },
+    {
+      id: 'thunder', name: '썬더 볼트', emoji: '⚡', price: 0,
+      limited: true, dropTier: 3,
+      rarity: '신화', rarColor: '#ef4444',
+      perk: '번개 코어 · 전기 스파크 잔상',
+      shape: 'thunder', glow: '#ffe14d',
+      body: ['#fffbd4', '#ffe14d', '#ff9f1c'], trail: ['#fffbd4', '#ff8a00'], wing: ['#fffbd4', '#ffd000']
+    },
+    {
+      id: 'crown', name: '갤럭시 크라운', emoji: '👑', price: 0,
+      limited: true, dropTier: 4,
+      rarity: '전설', rarColor: '#fbbf24',
+      perk: '황금 왕관 오라 · 무지개 성운 잔상',
+      shape: 'crown', glow: '#ffd75e',
+      body: ['#fffbe2', '#ffd75e', '#ff9a3c'], trail: ['#ffd75e', '#ff6ad5'], wing: ['#ffd75e', '#7ee8ff']
     }
   ];
   var TIERS = [
@@ -701,6 +958,26 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     { id: 'classic', name: '클래식', sub: '무한 상승', icon: '🚀', limit: 0 },
     { id: 'time', name: '타임어택', sub: '60초 스피드', icon: '⚡', limit: 60 }
   ];
+
+  /* =====================================================================
+     🎁 스타 드롭 — 등급 · 보상 풀 · 확률
+     ===================================================================== */
+  var DROP_TIERS = [
+    { id: 'rare', name: '레어', color: '#22c55e', soft: 'rgba(34,197,94,0.34)' },
+    { id: 'epic', name: '초희귀', color: '#3b82f6', soft: 'rgba(59,130,246,0.34)' },
+    { id: 'hero', name: '영웅', color: '#a855f7', soft: 'rgba(168,85,247,0.34)' },
+    { id: 'mythic', name: '신화', color: '#ef4444', soft: 'rgba(239,68,68,0.34)' },
+    { id: 'legend', name: '전설', color: '#fbbf24', soft: 'rgba(251,191,36,0.42)' }
+  ];
+  var DROP_MAX_TAPS = 5;
+  var DROP_UP = [0.52, 0.44, 0.36, 0.28];          /* 1~4번째 탭마다 등급 업그레이드 확률 */
+  var DROP_COINS = [[35, 80], [80, 160], [160, 300], [300, 450], [450, 700]];
+  var DROP_TROPHY = [[15, 22], [22, 32], [32, 45], [45, 62], [62, 80]];
+  var DROP_SKIN_CHANCE = [0, 0, 0.34, 0.34, 0.40];  /* 해당 등급에서 한정 스킨이 나올 확률 */
+  var DROP_SUB_COINS = [0, 0, 120, 250, 450];       /* 보유 중복 시 대체 코인 */
+  var DROP_TROPHY_CHANCE = 0.35;
+  var DROP_SCORE_MIN = 300;                          /* 한 판 300점 이상 → 드롭 +1 */
+  var DAILY_MILESTONES = [1, 3, 5];                  /* 오늘 승리 1·3·5번째마다 보너스 드롭 */
 
   /* =====================================================================
      테마
@@ -826,17 +1103,20 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     reason: '', overT: 0, newBest: false, demoAngle: 0,
     prismsHit: 0, dashes: 0, urls: 0,
     runSpikes: 0, runFever: 0, runCoins: 0, runTrophies: 0, runQuestDone: [],
-    stageW: 0, stageH: 0, stageDpr: 1, lobbyT: 0, sheet: null
+    stageW: 0, stageH: 0, stageDpr: 1, lobbyT: 0, sheet: null,
+    drop: null, dropRand: null, dayKeyOverride: '', runDrops: 0, runDropMilestone: 0
   };
 
   /* 진행 데이터 (로비에서 보이는 것) */
   var PROG = {
     coins: 0, trophies: 0, bestTrophy: 0,
     owned: ['comet'], equip: 'comet',
-    quest: {}, claimed: {}
+    quest: {}, claimed: {},
+    starDrops: 0, dropsOpened: 0, dailyWins: 0, dailyDate: '', welcomeDrops: false
   };
   var STORE_OWNED = 'od_owned', STORE_EQUIP = 'od_equip';
   var STORE_COINS = 'od_coins', STORE_TROPHY = 'od_trophy', STORE_BTROPHY = 'od_btrophy';
+  var STORE_DROPS = 'od_drops', STORE_DROP_OPEN = 'od_drop_open', STORE_DAILY = 'od_daily';
   var qProgKey = function (id) { return 'od_qp_' + id; };
   var qClaimKey = function (id) { return 'od_qc_' + id; };
 
@@ -886,6 +1166,22 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     }
     var gm = getStore('od_mode');
     S.gameMode = gm === 'time' ? 'time' : 'classic';
+
+    /* 🎁 스타 드롭: 저장값이 아직 없는 기존 사용자·신규 모두 웰컴 드롭 2개 */
+    var dRaw = getStore(STORE_DROPS);
+    PROG.dropsOpened = Math.max(0, num(getStore(STORE_DROP_OPEN), 0));
+    PROG.welcomeDrops = (dRaw === null || dRaw === undefined || dRaw === '');
+    if (PROG.welcomeDrops) {
+      PROG.starDrops = 2;
+      setStore(STORE_DROPS, 2);
+      setStore(STORE_DROP_OPEN, PROG.dropsOpened);
+    } else {
+      PROG.starDrops = Math.max(0, num(dRaw, 0));
+    }
+    var dl = String(getStore(STORE_DAILY) || '').split('|');
+    PROG.dailyDate = dl[0] || '';
+    PROG.dailyWins = Math.max(0, num(dl[1], 0));
+    if (PROG.dailyDate !== dayKey()) PROG.dailyWins = 0;
   }
   function saveProgress(which) {
     if (!which || which === 'coins') setStore(STORE_COINS, PROG.coins);
@@ -895,6 +1191,11 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   function saveQuest(id) {
     setStore(qProgKey(id), PROG.quest[id] || 0);
     setStore(qClaimKey(id), PROG.claimed[id] ? '1' : '0');
+  }
+  function saveDrops() {
+    setStore(STORE_DROPS, PROG.starDrops);
+    setStore(STORE_DROP_OPEN, PROG.dropsOpened);
+    setStore(STORE_DAILY, (PROG.dailyDate || '') + '|' + PROG.dailyWins);
   }
   function fmt(n) {
     var s = String(Math.max(0, Math.round(n)));
@@ -1144,10 +1445,11 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     S.mode = 'playing';
     S.reason = ''; S.overT = 0; S.newBest = false;
     S.runSpikes = 0; S.runFever = 0; S.runCoins = 0; S.runTrophies = 0; S.runQuestDone = [];
+    S.runDrops = 0; S.runDropMilestone = 0;
     S.timeLeft = modeById(S.gameMode).limit || 0;
     S.lastSec = -1;
     if (!S.tut) { S.tut = true; setStore('od_tut', '1'); }
-    hideLobby(); hideOverlay('over'); closeSheet();
+    hideLobby(); hideOverlay('over'); closeSheet(); hideOverlay('dropOver'); S.drop = null;
     setHudVisible(true);
     syncHud(); syncTimer();
     showHint(true);
@@ -1163,15 +1465,15 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     S.hold = false;
     S.capAnchor = null;
     S.drag = null; S.lock = null; S.aimLocked = 0;
-    awardRun();
+    awardRun(true);
     fillResult(reason);
     showOverlay('over');
     shake(6);
     sfxHit();
   }
 
-  /* 판이 끝나면 트로피·코인·퀘스트를 정산한다 */
-  function awardRun() {
+  /* 판이 끝나면 트로피·코인·퀘스트·스타 드롭을 정산한다 */
+  function awardRun(fromResult) {
     var score = S.score;
     S.newBest = score > S.best;
     if (S.newBest) { S.best = score; setStore('od_best', S.best); }
@@ -1193,11 +1495,21 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     questProgress('fever', S.runFever);
     questProgress('stage', S.stage);
 
+    /* 🎁 스타 드롭: 결과 화면까지 온 판만 지급(중도 이탈 제외) */
+    S.runDrops = 0;
+    S.runDropMilestone = 0;
+    if (fromResult) {
+      var dg = earnDrops(score, S.reason);
+      S.runDrops = dg.total;
+      S.runDropMilestone = dg.milestone;
+      if (dg.total > 0) PROG.starDrops += dg.total;
+      saveDrops();
+    }
+
     saveProgress();
     refreshLobby();
     return { coins: coins, trophies: trophies };
   }
-
   function questProgress(stat, value) {
     if (!value) return;
     for (var i = 0; i < QUESTS.length; i++) {
@@ -1231,6 +1543,22 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
           : ('퀘스트 ' + S.runQuestDone.length + '개 완료'));
       }
     }
+    var rd = document.getElementById('resDrop');
+    if (rd) {
+      var got = S.runDrops > 0;
+      rd.classList.toggle('hidden', !got);
+      if (got) {
+        setText('resDropTxt', S.runDropMilestone
+          ? ('스타 드롭 · 오늘 ' + PROG.dailyWins + '승 보너스!')
+          : '스타 드롭 획득!');
+        setText('resDropVal', '+' + S.runDrops);
+      }
+    }
+    var db = document.getElementById('btnDropFromResult');
+    if (db) {
+      db.classList.toggle('hidden', PROG.starDrops <= 0);
+      setText('btnDropFromResultTxt', '🎁 스타 드롭 열기! (' + PROG.starDrops + ')');
+    }
     var tier = tierOf(PROG.trophies);
     setText('resTier', tier.icon + ' ' + tier.name + ' · 🏆 ' + fmt(PROG.trophies));
     syncHud();
@@ -1255,6 +1583,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     S.hold = false; S.drag = null; S.lock = null; S.capAnchor = null;
     S.timeLeft = 0;
     hideOverlay('over');
+    hideOverlay('dropOver');
+    S.drop = null;
     closeSheet();
     var lb = document.getElementById('lobby');
     if (lb) lb.classList.remove('hidden');
@@ -1283,6 +1613,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     setText('siPerk', sk.perk);
     var dot = document.getElementById('questDot');
     if (dot) dot.classList.toggle('hidden', !anyQuestReady());
+    refreshDrops();
     selectMode(S.gameMode, true);
     if (S.sheet === 'cores') renderCoreSheet();
     if (S.sheet === 'quests') renderQuestSheet();
@@ -1332,16 +1663,17 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       var cta;
       if (on) cta = '<button class="core-cta cta-on" disabled>장착 중</button>';
       else if (owned) cta = '<button class="core-cta cta-equip" data-act="equip" data-id="' + c.id + '">장착</button>';
+      else if (c.limited) cta = '<button class="core-cta cta-limited" disabled>🎁 한정</button>';
       else if (PROG.coins >= c.price) cta = '<button class="core-cta cta-buy" data-act="buy" data-id="' + c.id + '">🪙 ' + c.price + '</button>';
       else cta = '<button class="core-cta cta-lock" data-act="buy" data-id="' + c.id + '">🔒 ' + c.price + '</button>';
       var bg = c.shape === 'void'
         ? 'radial-gradient(circle at 34% 28%,#3a1c6b,#0d0618 78%)'
         : 'radial-gradient(circle at 34% 28%,' + c.body[1] + ',' + c.body[2] + ' 78%)';
-      html += '<div class="core-row' + (on ? ' equipped' : '') + '">'
+      html += '<div class="core-row' + (on ? ' equipped' : '') + (c.limited ? ' limited' : '') + '">'
         + '<div class="core-sw" style="background:' + bg + '">' + c.emoji + '</div>'
         + '<div class="core-info"><div class="core-nm">' + c.name
         + '<span class="rar" style="background:' + c.rarColor + '22;color:' + c.rarColor + ';border-color:' + c.rarColor + '66">' + c.rarity + '</span></div>'
-        + '<div class="core-ds">' + c.perk + '</div></div>' + cta + '</div>';
+        + '<div class="core-ds">' + (c.limited ? '<span class="lim-tag">🎁 스타 드롭 전용</span>' : '') + c.perk + '</div></div>' + cta + '</div>';
     }
     list.innerHTML = html;
   }
@@ -1370,7 +1702,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   function buyCore(id) {
     var c = null;
     for (var i = 0; i < CORES.length; i++) if (CORES[i].id === id) c = CORES[i];
-    if (!c || isOwned(id)) return false;
+    if (!c || isOwned(id) || c.limited) return false;
     if (PROG.coins < c.price) { note(1, 0.12, 0.05, 'square'); return false; }
     PROG.coins -= c.price;
     PROG.owned.push(id);
@@ -1402,10 +1734,245 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     return q.reward;
   }
 
+  /* =====================================================================
+     🎁 스타 드롭 — 획득 · 뽑기 연출 · 보상
+     ===================================================================== */
+  function dayKey() {
+    if (S.dayKeyOverride) return S.dayKeyOverride;
+    var d = new Date();
+    var m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (dd < 10 ? '0' + dd : dd);
+  }
+  function drand() {
+    if (S.dropRand) { try { return S.dropRand(); } catch (e) { return Math.random(); } }
+    return Math.random();
+  }
+  function todayWins() {
+    return PROG.dailyDate === dayKey() ? PROG.dailyWins : 0;
+  }
+  function dropTierOf(i) { return DROP_TIERS[clamp(i | 0, 0, DROP_TIERS.length - 1)]; }
+  function limitedCoreOfTier(tier) {
+    for (var i = 0; i < CORES.length; i++) {
+      if (CORES[i].limited && CORES[i].dropTier === tier) return CORES[i];
+    }
+    return null;
+  }
+
+  /* 등급별 보상 추첨 — 한정 스킨 → (보유 시) 대체 코인 → 트로피/코인 */
+  function rollReward(tier) {
+    tier = clamp(tier | 0, 0, DROP_TIERS.length - 1);
+    var core = limitedCoreOfTier(tier);
+    if (core) {
+      if (drand() < DROP_SKIN_CHANCE[tier]) {
+        if (!isOwned(core.id)) {
+          return { kind: 'skin', tier: tier, id: core.id, name: core.name, emoji: core.emoji };
+        }
+        return { kind: 'coins', tier: tier, subst: true, core: core.id, name: core.name,
+                 emoji: '🪙', amount: DROP_SUB_COINS[tier] };
+      }
+    }
+    if (drand() < DROP_TROPHY_CHANCE) {
+      var tr = DROP_TROPHY[tier];
+      var amt = Math.round((tr[0] + drand() * (tr[1] - tr[0])) / 5) * 5;
+      return { kind: 'trophy', tier: tier, name: '트로피 보너스', emoji: '🏆', amount: amt };
+    }
+    var cr = DROP_COINS[tier];
+    var camt = Math.round((cr[0] + drand() * (cr[1] - cr[0])) / 5) * 5;
+    return { kind: 'coins', tier: tier, name: '스타 코인', emoji: '🪙', amount: camt };
+  }
+
+  function applyDropReward(res) {
+    if (!res) return;
+    PROG.starDrops = Math.max(0, PROG.starDrops - 1);
+    PROG.dropsOpened = Math.max(0, PROG.dropsOpened) + 1;
+    if (res.kind === 'skin') {
+      if (PROG.owned.indexOf(res.id) < 0) PROG.owned.push(res.id);
+      PROG.equip = res.id;
+      saveProgress();
+    } else if (res.kind === 'coins') {
+      PROG.coins += res.amount;
+      saveProgress('coins');
+    } else if (res.kind === 'trophy') {
+      PROG.trophies += res.amount;
+      if (PROG.trophies > PROG.bestTrophy) PROG.bestTrophy = PROG.trophies;
+      saveProgress('trophy');
+    }
+    saveDrops();
+    refreshLobby();
+  }
+
+  /* 판 끝 보상: 300점 이상 또는 타임어택 완주 → +1, 오늘 1·3·5승째는 +1 보너스 */
+  function earnDrops(score, reason) {
+    var base = 0;
+    if (score >= DROP_SCORE_MIN) base = 1;
+    else if (S.gameMode === 'time' && reason === 'time') base = 1;
+    var out = { base: base, bonus: 0, milestone: 0, total: 0 };
+    if (!base) return out;
+    var today = dayKey();
+    if (PROG.dailyDate !== today) { PROG.dailyDate = today; PROG.dailyWins = 0; }
+    PROG.dailyWins += 1;
+    if (DAILY_MILESTONES.indexOf(PROG.dailyWins) >= 0) {
+      out.bonus = 1;
+      out.milestone = PROG.dailyWins;
+    }
+    out.total = base + out.bonus;
+    return out;
+  }
+
+  function refreshDrops() {
+    var b = document.getElementById('dropBadge');
+    if (b) {
+      b.textContent = String(PROG.starDrops);
+      b.classList.toggle('hidden', PROG.starDrops <= 0);
+      b.classList.toggle('gold', PROG.starDrops >= 3);
+    }
+    var btn = document.getElementById('btnDrops');
+    if (btn) btn.classList.toggle('has', PROG.starDrops > 0);
+    var ft = document.getElementById('dropFoot');
+    if (ft) ft.textContent = '오늘 승리 ' + todayWins() + '/3 · 3·5승째 보너스 드롭';
+  }
+
+  function dropSetTierVars(i) {
+    var t = dropTierOf(i), over = document.getElementById('dropOver');
+    if (!over || !over.style || !over.style.setProperty) return;
+    over.style.setProperty('--dropColor', t.color);
+    over.style.setProperty('--dropSoft', t.soft);
+    over.style.setProperty('--dropGlow', hexA(t.color, 0.55));
+  }
+
+  function dropDraw() {
+    var d = S.drop;
+    if (!d) return;
+    var t = dropTierOf(d.tier);
+    dropSetTierVars(d.tier);
+    setText('dropTier', t.name);
+    var pips = document.getElementById('dropPips');
+    if (pips) {
+      var h = '';
+      for (var i = 0; i < DROP_MAX_TAPS; i++) h += '<i class="' + (i < d.taps ? 'on' : '') + '"></i>';
+      pips.innerHTML = h;
+    }
+    var hint = document.getElementById('dropHint');
+    if (hint && !d.revealed) {
+      hint.classList.remove('hidden');
+      hint.innerHTML = (d.taps === 0 ? '화면을 탭해서 상자를 흔들어라!' : '계속 탭! 등급이 올라간다') +
+        ' <b>' + d.taps + '/' + DROP_MAX_TAPS + '</b>';
+    }
+  }
+
+  function openDrop() {
+    if (PROG.starDrops <= 0) { note(1, 0.14, 0.05, 'square'); return false; }
+    S.drop = { tier: 0, taps: 0, revealed: false, res: null, from: (S.mode === 'over' ? 'over' : 'lobby') };
+    var over = document.getElementById('dropOver');
+    if (over) { over.classList.remove('hidden'); over.classList.remove('revealed'); }
+    var cube = document.getElementById('dropCube');
+    if (cube) cube.classList.remove('opened');
+    var card = document.getElementById('dropCard');
+    if (card) card.classList.add('hidden');
+    var okb = document.getElementById('dropOk');
+    if (okb) okb.classList.add('hidden');
+    var burst = document.getElementById('dropBurst');
+    if (burst) burst.classList.remove('go');
+    var stage = document.getElementById('dropStage');
+    if (stage) { stage.classList.remove('shA'); stage.classList.remove('shB'); }
+    dropDraw();
+    refreshDrops();
+    audioInit();
+    note(2, 0.16, 0.06, 'sine');
+    return true;
+  }
+
+  function dropShake(n) {
+    var st = document.getElementById('dropStage');
+    if (st) {
+      st.classList.remove(n % 2 ? 'shB' : 'shA');
+      st.classList.add(n % 2 ? 'shA' : 'shB');
+    }
+    var rays = document.getElementById('dropRays');
+    if (rays) {
+      rays.classList.remove(n % 2 ? 'flB' : 'flA');
+      rays.classList.add(n % 2 ? 'flA' : 'flB');
+    }
+  }
+
+  function tapDrop() {
+    var d = S.drop;
+    if (!d || d.revealed || PROG.starDrops <= 0) return false;
+    d.taps += 1;
+    audioInit();
+    if (d.taps < DROP_MAX_TAPS) {
+      if (d.tier < DROP_TIERS.length - 1 && drand() < DROP_UP[d.taps - 1]) d.tier += 1;
+      note(3 + d.taps * 2, 0.2, 0.08, 'triangle');
+      dropShake(d.taps);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { } }
+      dropDraw();
+      return true;
+    }
+    return dropReveal();
+  }
+
+  function dropReveal() {
+    var d = S.drop;
+    if (!d) return false;
+    var res = rollReward(d.tier);
+    d.res = res;
+    d.revealed = true;
+    applyDropReward(res);
+    var over = document.getElementById('dropOver');
+    if (over) over.classList.add('revealed');
+    var cube = document.getElementById('dropCube');
+    if (cube) cube.classList.add('opened');
+    var card = document.getElementById('dropCard');
+    if (card) card.classList.remove('hidden');
+    var hint = document.getElementById('dropHint');
+    if (hint) hint.classList.add('hidden');
+    var okb = document.getElementById('dropOk');
+    if (okb) okb.classList.remove('hidden');
+    var burst = document.getElementById('dropBurst');
+    if (burst) { burst.classList.remove('go'); burst.classList.add('go'); }
+    dropDraw();
+    dropCardFill(res);
+    refreshDrops();
+    fanfare(res);
+    if (typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate([20, 40, 70]); } catch (e) { } }
+    return true;
+  }
+
+  function dropCardFill(res) {
+    if (!res) return;
+    var t = dropTierOf(res.tier);
+    setText('dcTier', t.name);
+    setText('dcIcon', res.emoji || '🪙');
+    setText('dcName', res.name || '보상');
+    var desc;
+    if (res.kind === 'skin') desc = '🎁 스타 드롭 전용 한정 스킨 획득! 바로 장착했어요.';
+    else if (res.kind === 'coins' && res.subst) desc = '이미 보유한 ' + res.name + ' → 대체 코인 +' + fmt(res.amount) + ' 지급!';
+    else if (res.kind === 'coins') desc = '🪙 코인 +' + fmt(res.amount);
+    else desc = '🏆 트로피 +' + fmt(res.amount);
+    setText('dcDesc', desc);
+  }
+
+  function closeDrop() {
+    var over = document.getElementById('dropOver');
+    if (over) over.classList.add('hidden');
+    S.drop = null;
+    refreshDrops();
+    refreshLobby();
+  }
+
+  function fanfare(res) {
+    var tier = res && res.tier ? res.tier : 0;
+    var base = 4 + tier * 2;
+    for (var i = 0; i < 5; i++) (function (k) {
+      setTimeout(function () { note(base + k, 0.24, 0.09, 'triangle'); }, k * 70);
+    })(i);
+    setTimeout(function () { note(base + 7, 0.5, 0.1, 'sine'); }, 380);
+  }
+
   /* 진행 중 로비로 나가기 — 이번 판 보상은 그대로 받는다 */
   function quitRun() {
     if (S.mode !== 'playing') return;
-    if (S.score > 0) awardRun();
+    if (S.score > 0) awardRun(false);
     showLobby();
   }
 
@@ -2311,6 +2878,37 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   /* =====================================================================
      코어 아트 — 장착한 스킨(모양·색·글로우)을 게임·로비가 같은 함수로 그린다
      ===================================================================== */
+  /* 한정 스킨 모양 — 육각 결정 · 번개 · 왕관 */
+  function dropPath(g, shape, R, sc) {
+    var i;
+    if (shape === 'frost') {
+      g.beginPath();
+      for (i = 0; i < 6; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 3;
+        var px = Math.cos(a) * R * sc, py = Math.sin(a) * R * sc * 0.98;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
+    } else if (shape === 'thunder') {
+      var bp = [[0.30, -1.05], [-0.58, -0.05], [-0.06, -0.05], [-0.34, 1.05], [0.62, -0.02], [0.06, -0.02]];
+      g.beginPath();
+      for (i = 0; i < bp.length; i++) {
+        if (i === 0) g.moveTo(bp[i][0] * R * sc, bp[i][1] * R * sc);
+        else g.lineTo(bp[i][0] * R * sc, bp[i][1] * R * sc);
+      }
+      g.closePath();
+    } else if (shape === 'crown') {
+      var cp = [[-0.95, 0.52], [-1.02, -0.22], [-0.52, 0.10], [-0.30, -0.92], [0, 0.02],
+                [0.30, -0.92], [0.52, 0.10], [1.02, -0.22], [0.95, 0.52]];
+      g.beginPath();
+      for (i = 0; i < cp.length; i++) {
+        if (i === 0) g.moveTo(cp[i][0] * R * sc, cp[i][1] * R * sc);
+        else g.lineTo(cp[i][0] * R * sc, cp[i][1] * R * sc);
+      }
+      g.closePath();
+    }
+  }
+
   function drawCoreArt(g, x, y, R, sk, t, alpha, glowR) {
     var a = (alpha === undefined) ? 1 : alpha;
     var gc = sk.glow;
@@ -2383,6 +2981,68 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
         g.beginPath(); g.arc(x + Math.cos(ang0) * rr, y + Math.sin(ang0) * rr, Math.max(0.9, R * 0.08), 0, TAU); g.fill();
       }
       g.globalCompositeOperation = 'source-over';
+    } else if (sk.shape === 'frost') {
+      g.save();
+      g.translate(x, y);
+      g.rotate(t * 0.4);
+      g.globalCompositeOperation = 'lighter';
+      for (var fs = 0; fs < 6; fs++) {
+        var fa = fs * Math.PI / 3;
+        var fl = R * (1.55 + 0.14 * Math.sin(t * 2.2 + fs));
+        g.strokeStyle = hexA(sk.trail[fs % 2], 0.4);
+        g.lineWidth = Math.max(1, R * 0.14);
+        g.beginPath();
+        g.moveTo(Math.cos(fa) * R * 0.84, Math.sin(fa) * R * 0.84);
+        g.lineTo(Math.cos(fa) * fl, Math.sin(fa) * fl);
+        g.stroke();
+        for (var fb = -1; fb <= 1; fb += 2) {
+          var ba = fa + fb * 0.46;
+          g.lineWidth = Math.max(0.8, R * 0.075);
+          g.beginPath();
+          g.moveTo(Math.cos(fa) * R * 1.18, Math.sin(fa) * R * 1.18);
+          g.lineTo(Math.cos(ba) * R * 1.52, Math.sin(ba) * R * 1.52);
+          g.stroke();
+        }
+      }
+      g.restore();
+    } else if (sk.shape === 'thunder') {
+      g.save();
+      g.translate(x, y);
+      g.globalCompositeOperation = 'lighter';
+      for (var ts = 0; ts < 5; ts++) {
+        var ta = t * 1.7 + ts * 1.256;
+        var tr0 = R * (1.3 + 0.2 * Math.sin(t * 5 + ts * 2));
+        var tr1 = tr0 + R * 0.5;
+        g.strokeStyle = hexA(ts % 2 ? sk.trail[1] : '#fff6b0', 0.8);
+        g.lineWidth = Math.max(0.9, R * 0.09);
+        g.beginPath();
+        g.moveTo(Math.cos(ta) * tr0, Math.sin(ta) * tr0);
+        g.lineTo(Math.cos(ta + 0.22) * (tr0 + tr1) * 0.5, Math.sin(ta + 0.22) * (tr0 + tr1) * 0.5);
+        g.lineTo(Math.cos(ta) * tr1, Math.sin(ta) * tr1);
+        g.stroke();
+      }
+      g.restore();
+    } else if (sk.shape === 'crown') {
+      g.save();
+      g.translate(x, y);
+      for (var cs = 0; cs < 3; cs++) {
+        var cr = R * (1.5 + cs * 0.34) + Math.sin(t * 1.5 + cs) * R * 0.08;
+        g.strokeStyle = 'hsla(' + ((t * 60 + cs * 120) % 360) + ',100%,70%,' + (0.32 - cs * 0.07) + ')';
+        g.lineWidth = Math.max(1, R * (0.1 - cs * 0.02));
+        g.beginPath();
+        if (g.ellipse) g.ellipse(0, R * 0.05, cr, cr * 0.42, cs * 0.7, 0, TAU);
+        else g.arc(0, 0, cr, 0, TAU);
+        g.stroke();
+      }
+      g.globalCompositeOperation = 'lighter';
+      for (var cg = 0; cg < 3; cg++) {
+        var ga = t * 0.8 + cg * 2.09;
+        g.fillStyle = 'hsla(' + ((t * 40 + cg * 110) % 360) + ',90%,66%,0.26)';
+        g.beginPath();
+        g.arc(Math.cos(ga) * R * 0.9, Math.sin(ga) * R * 0.9, R * 0.5, 0, TAU);
+        g.fill();
+      }
+      g.restore();
     }
 
     /* --- 두꺼운 어두운 외곽선 (브롤풍 실루엣) --- */
@@ -2408,6 +3068,9 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
         if (o2 === 0) g.moveTo(ox2, oy2); else g.lineTo(ox2, oy2);
       }
       g.closePath();
+      g.fill();
+    } else if (sk.shape === 'frost' || sk.shape === 'thunder' || sk.shape === 'crown') {
+      dropPath(g, sk.shape, R, osc);
       g.fill();
     } else {
       g.beginPath(); g.arc(0, 0, R * osc, 0, TAU); g.fill();
@@ -2458,6 +3121,53 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       g.lineWidth = Math.max(0.8, R * 0.08);
       g.stroke();
       g.globalAlpha = a;
+    } else if (sk.shape === 'frost' || sk.shape === 'thunder' || sk.shape === 'crown') {
+      g.save();
+      g.translate(x, y);
+      var spBody = g.createLinearGradient(-R * 0.9, -R * 1.1, R * 0.9, R * 1.1);
+      spBody.addColorStop(0, sk.body[0]);
+      spBody.addColorStop(0.5, sk.body[1]);
+      spBody.addColorStop(1, sk.body[2]);
+      g.fillStyle = spBody;
+      dropPath(g, sk.shape, R, 1);
+      g.fill();
+      g.globalAlpha = a * 0.62;
+      g.strokeStyle = 'rgba(255,255,255,0.85)';
+      g.lineWidth = Math.max(0.8, R * 0.08);
+      g.stroke();
+      g.globalAlpha = a;
+      if (sk.shape === 'frost') {
+        g.strokeStyle = hexA('#ffffff', 0.5);
+        g.lineWidth = Math.max(0.6, R * 0.05);
+        for (var fv = 0; fv < 6; fv++) {
+          var va = -Math.PI / 2 + fv * Math.PI / 3;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.lineTo(Math.cos(va) * R * 0.98, Math.sin(va) * R * 0.98);
+          g.stroke();
+        }
+        g.fillStyle = 'rgba(255,255,255,0.9)';
+        g.beginPath(); g.arc(0, 0, R * 0.18, 0, TAU); g.fill();
+      } else if (sk.shape === 'thunder') {
+        g.strokeStyle = hexA('#fff8c4', 0.85);
+        g.lineWidth = Math.max(0.7, R * 0.07);
+        g.beginPath();
+        g.moveTo(-R * 0.1, -R * 0.85);
+        g.lineTo(R * 0.12, -R * 0.2);
+        g.lineTo(-R * 0.06, R * 0.05);
+        g.lineTo(R * 0.1, R * 0.8);
+        g.stroke();
+      } else {
+        g.fillStyle = 'rgba(255,255,255,0.92)';
+        for (var jw = 0; jw < 3; jw++) {
+          g.beginPath();
+          g.arc((jw - 1) * R * 0.42, -R * 0.28, Math.max(1.1, R * 0.11), 0, TAU);
+          g.fill();
+        }
+        g.fillStyle = hexA('#ff5fa8', 0.9);
+        g.beginPath(); g.arc(0, R * 0.16, Math.max(1, R * 0.1), 0, TAU); g.fill();
+      }
+      g.restore();
     } else {
       var body = g.createRadialGradient(x - R * 0.34, y - R * 0.42, R * 0.12, x, y, R);
       body.addColorStop(0, sk.body[0]);
@@ -3022,6 +3732,12 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     on('btnPlay', function () { startGame(); });
     on('btnCores', function () { openSheet('cores'); });
     on('btnQuests', function () { openSheet('quests'); });
+    on('btnDrops', function () { openDrop(); });
+    on('btnDropFromResult', function () { openDrop(); });
+    on('dropStage', function () { if (S.drop && !S.drop.revealed) tapDrop(); });
+    on('dropOver', function () { if (S.drop && !S.drop.revealed) tapDrop(); });
+    on('dropOk', function () { closeDrop(); });
+    on('dropClose', function () { closeDrop(); });
     on('lbStage', function () { openSheet('cores'); });
     on('coreClose', function () { closeSheet(); });
     on('questClose', function () { closeSheet(); });
@@ -3120,6 +3836,12 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     tierOf: tierOf, fmt: fmt, loadProgress: loadProgress, saveProgress: saveProgress,
     renderCoreSheet: renderCoreSheet, renderQuestSheet: renderQuestSheet,
     stageRender: stageRender, fitStage: fitStage,
+    DROP_TIERS: DROP_TIERS, DROP_UP: DROP_UP, DROP_MAX_TAPS: DROP_MAX_TAPS,
+    openDrop: openDrop, tapDrop: tapDrop, closeDrop: closeDrop, dropDraw: dropDraw,
+    dropReveal: dropReveal, dropCardFill: dropCardFill, rollReward: rollReward,
+    applyDropReward: applyDropReward, refreshDrops: refreshDrops, saveDrops: saveDrops,
+    earnDrops: earnDrops, dayKey: dayKey, todayWins: todayWins, limitedCoreOfTier: limitedCoreOfTier,
+    setDropRand: function (fn) { S.dropRand = fn || null; },
     clearField: function () { S.anchors = []; S.prisms = []; S.spikes = []; S.particles = []; S.rings = []; S.popups = []; },
     spawnPrism: function (x, y) { var p = { x: x, y: y, s: 12, rot: 0, vr: 1, hue: 0.1, ph: 0, dead: false }; S.prisms.push(p); return p; },
     spawnSpike: function (x, y) { var s = { x: x, y: y, r: 14, rot: 0, vr: 1, dead: false }; S.spikes.push(s); return s; },
