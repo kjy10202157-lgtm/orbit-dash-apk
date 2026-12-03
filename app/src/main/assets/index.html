@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070b24">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>오르빗 대시</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+html,body{height:100%;margin:0;overflow:hidden;background:#05060f;}
+body{
+  color:var(--text);
+  font-family:Pretendard,system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:none;
+  -webkit-user-select:none;user-select:none;
+  transition:color .3s ease;
+}
+
+/* 테마 팔레트 (HUD 전용, 캔버스는 JS 팔레트) */
+body.theme-cosmic{
+  --text:#eef3ff; --dim:#93a6d6; --accent:#8ef0ff; --accent2:#b78bff;
+  --panel:rgba(14,19,48,.58); --panel2:rgba(9,12,34,.82); --line:rgba(150,185,255,.26);
+  --glow:rgba(120,220,255,.55); --danger:#ff6f92; --gold:#ffd98a;
+}
+body.theme-neon{
+  --text:#e8fdff; --dim:#7fb6c9; --accent:#3cf2ff; --accent2:#ff3cf0;
+  --panel:rgba(4,9,22,.62); --panel2:rgba(2,5,14,.86); --line:rgba(60,242,255,.30);
+  --glow:rgba(60,242,255,.55); --danger:#ff2e63; --gold:#fff45c;
+}
+body.theme-candy{
+  --text:#fff4ec; --dim:#e7b8b0; --accent:#ffd36e; --accent2:#ff8fb1;
+  --panel:rgba(64,26,52,.52); --panel2:rgba(42,14,36,.84); --line:rgba(255,214,190,.28);
+  --glow:rgba(255,180,140,.5); --danger:#ff7a8a; --gold:#ffe4a3;
+}
+
+#app{position:fixed;inset:0;overflow:hidden;}
+canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;}
+
+/* ---------------- HUD ---------------- */
+#hud{
+  position:absolute;inset:0;z-index:4;pointer-events:none;
+  display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 12px)
+          calc(env(safe-area-inset-bottom,0px) + 12px) calc(env(safe-area-inset-left,0px) + 12px);
+}
+.hud-top{display:flex;align-items:flex-start;gap:8px;}
+.spacer{flex:1;}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  height:26px;padding:0 10px;border-radius:13px;
+  background:var(--panel);border:1px solid var(--line);
+  font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--dim);
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  transition:background .3s ease,border-color .3s ease,color .3s ease;
+}
+.chip b{font-family:Jua,Pretendard,sans-serif;font-weight:400;color:var(--gold);font-size:13px;letter-spacing:.02em;}
+.ico{
+  width:34px;height:34px;padding:0;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);color:var(--text);
+  font-size:15px;line-height:1;cursor:pointer;pointer-events:auto;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  transition:transform .12s ease,background .3s ease,border-color .3s ease;
+}
+.ico:active{transform:scale(.9);}
+
+.score-wrap{
+  position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  transition:left .3s ease,top .3s ease,transform .3s ease;
+}
+#score{
+  font-family:Jua,Pretendard,sans-serif;font-size:40px;line-height:.98;letter-spacing:.01em;
+  color:#fff;text-shadow:0 0 18px var(--glow),0 2px 0 rgba(0,0,0,.28);
+  font-variant-numeric:tabular-nums;
+}
+#score.pop{animation:pop .22s ease-out;}
+@keyframes pop{0%{transform:scale(1);}42%{transform:scale(1.16);}100%{transform:scale(1);}}
+.combobar{width:78px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;opacity:.9;}
+.combobar i{display:block;height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .16s linear;}
+#comboTxt{
+  height:14px;font-family:Jua,Pretendard,sans-serif;font-size:12px;letter-spacing:.06em;
+  color:var(--accent);opacity:0;transition:opacity .2s ease;
+}
+#comboTxt.on{opacity:1;}
+.hud-bot{margin-top:auto;display:flex;align-items:center;gap:8px;}
+#shields{display:flex;gap:6px;height:16px;align-items:center;}
+#shields i{
+  width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--accent) 60%,rgba(120,200,255,.35));
+  box-shadow:0 0 10px var(--glow);
+  transition:opacity .25s ease,transform .25s ease,background .3s ease;
+}
+#shields i.off{background:rgba(255,255,255,.13);box-shadow:none;transform:scale(.72);opacity:.6;}
+#stageChip{opacity:0;transition:opacity .4s ease;}
+#stageChip.on{opacity:1;}
+
+/* 가로 모드: HUD는 왼쪽 슬림 사이드바 */
+.landscape #hud{
+  inset:0 auto 0 0;width:86px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 8px calc(env(safe-area-inset-bottom,0px) + 10px);
+  flex-direction:column;align-items:center;gap:10px;
+  background:linear-gradient(180deg,var(--panel2),rgba(6,9,26,.28));
+  border-right:1px solid var(--line);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.landscape .hud-top{flex-direction:column;align-items:center;gap:8px;width:100%;}
+.landscape .spacer{display:none;}
+.landscape .chip{height:22px;padding:0 7px;font-size:9px;letter-spacing:.04em;}
+.landscape .chip b{font-size:11px;}
+.landscape .ico{width:38px;height:38px;border-radius:13px;}
+.landscape .score-wrap{position:static;transform:none;margin-top:4px;gap:3px;}
+.landscape #score{font-size:30px;text-shadow:0 0 14px var(--glow);}
+.landscape .combobar{width:54px;}
+.landscape .hud-bot{margin-top:auto;flex-direction:column;gap:6px;}
+.landscape #shields{gap:4px;justify-content:center;flex-wrap:wrap;width:56px;height:auto;}
+.landscape #stageChip{opacity:1;}
+
+/* ---------------- 오버레이 ---------------- */
+.overlay{
+  position:absolute;inset:0;z-index:6;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 22px calc(env(safe-area-inset-bottom,0px) + 24px);
+  background:radial-gradient(90% 65% at 50% 42%,rgba(6,9,26,.10) 0%,rgba(5,7,20,.62) 62%,rgba(3,4,14,.9) 100%);
+  pointer-events:none;
+  transition:opacity .3s ease;
+}
+.overlay.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+.logo{
+  font-family:'Barlow Condensed','Jua',sans-serif;font-weight:700;
+  font-size:clamp(46px,15vw,104px);line-height:.84;letter-spacing:.1em;
+  color:#fff;text-transform:uppercase;
+  text-shadow:0 0 18px var(--glow),0 0 46px rgba(120,200,255,.35),0 3px 0 rgba(0,0,0,.3);
+}
+.logo span{display:block;color:var(--accent);text-shadow:0 0 22px var(--glow),0 0 60px var(--glow);}
+.kor{
+  margin-top:10px;font-family:Jua,Pretendard,sans-serif;
+  font-size:15px;letter-spacing:.42em;color:var(--dim);
+}
+.howto{margin-top:22px;display:flex;flex-direction:column;gap:9px;max-width:320px;width:100%;}
+.hrow{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 13px;border-radius:13px;
+  background:var(--panel);border:1px solid var(--line);
+  font-size:12.5px;line-height:1.35;color:var(--text);text-align:left;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.hrow b{
+  flex:none;width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:#08111f;background:linear-gradient(160deg,var(--accent),var(--accent2));
+  box-shadow:0 0 12px var(--glow);
+}
+.tap{
+  margin-top:26px;font-size:12px;letter-spacing:.22em;color:var(--dim);
+  animation:breathe 1.9s ease-in-out infinite;
+}
+.tap.small{margin-top:14px;font-size:10.5px;letter-spacing:.14em;opacity:.75;}
+@keyframes breathe{0%,100%{opacity:.42;}50%{opacity:1;}}
+
+#over .ogo{
+  font-family:'Barlow Condensed',Jua,sans-serif;font-weight:700;font-size:clamp(34px,10vw,58px);
+  letter-spacing:.12em;color:#fff;text-shadow:0 0 20px var(--danger);
+}
+#over .oscore{
+  margin-top:2px;font-family:Jua,Pretendard,sans-serif;font-size:64px;line-height:1;color:#fff;
+  text-shadow:0 0 24px var(--glow);
+}
+#over .obest{margin-top:8px;font-size:12px;letter-spacing:.16em;color:var(--dim);}
+#over .obest b{font-family:Jua,sans-serif;font-weight:400;color:var(--gold);font-size:15px;letter-spacing:.02em;}
+#overNew{
+  margin-top:12px;padding:5px 12px;border-radius:11px;
+  font-size:11px;letter-spacing:.18em;color:#1a1206;font-weight:800;
+  background:linear-gradient(100deg,var(--gold),#fff3c4,var(--gold));
+  box-shadow:0 0 24px rgba(255,215,140,.55);
+  animation:breathe 1.4s ease-in-out infinite;
+}
+#over .again{
+  margin-top:24px;pointer-events:auto;cursor:pointer;
+  padding:14px 34px;border-radius:16px;border:1px solid rgba(255,255,255,.24);
+  font-family:Jua,Pretendard,sans-serif;font-size:17px;letter-spacing:.06em;color:#08111f;
+  background:linear-gradient(170deg,#eafcff,var(--accent) 55%,var(--accent2));
+  box-shadow:0 10px 30px -12px var(--glow),inset 0 1px 0 rgba(255,255,255,.6);
+  transition:transform .12s ease;
+}
+#over .again:active{transform:scale(.94);}
+.hidden{display:none !important;}
+
+.landscape .logo{font-size:clamp(28px,6.5vw,60px);}
+.landscape .kor{margin-top:6px;font-size:12px;letter-spacing:.34em;}
+.landscape .howto{margin-top:12px;gap:6px;max-width:420px;}
+.landscape .hrow{padding:6px 10px;font-size:11px;border-radius:10px;}
+.landscape .tap{margin-top:14px;font-size:11px;}
+.landscape #over .oscore{font-size:46px;}
+.landscape #over .again{margin-top:14px;padding:11px 26px;font-size:15px;}
+
+/* 튜토리얼 힌트 */
+#hint{
+  position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);
+  z-index:5;pointer-events:none;
+  padding:8px 15px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--line);
+  font-size:12px;letter-spacing:.02em;color:var(--text);white-space:nowrap;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 0 22px -12px var(--glow);
+  opacity:0;transition:opacity .35s ease;
+}
+#hint.on{opacity:1;animation:breathe 2.1s ease-in-out infinite;}
+</style>
+</head>
+<body class="theme-cosmic">
+<div id="app">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="hud-top">
+      <div class="chip" id="bestChip">BEST <b id="bestVal">0</b></div>
+      <div class="spacer"></div>
+      <button class="ico" id="btnSound" aria-label="소리 켜기/끄기">🔊</button>
+      <button class="ico" id="btnTheme" aria-label="테마 바꾸기">🎨</button>
+    </div>
+    <div class="score-wrap">
+      <div id="score">0</div>
+      <div class="combobar"><i id="comboFill"></i></div>
+      <div id="comboTxt"></div>
+    </div>
+    <div class="hud-bot">
+      <div id="shields"><i></i><i></i><i></i></div>
+      <div class="chip" id="stageChip">STAGE <b id="stageVal">1</b></div>
+    </div>
+  </div>
+
+  <div id="hint">꾹 눌러 당겨서 조준 → 떼면 발사!</div>
+
+  <div id="title" class="overlay">
+    <div class="logo">ORBIT<span>DASH</span></div>
+    <div class="kor">오르빗 대시</div>
+    <div class="howto" id="howto">
+      <div class="hrow"><b>1</b>화면을 꾹 누르면 가까운 행성에 붙어 느리게 대기!</div>
+      <div class="hrow"><b>2</b>손가락을 당기면 반대로 조준! 프리즘 근처면 자석처럼 붙어요</div>
+      <div class="hrow"><b>3</b>톡 떼면 위로 자동 발사. 프리즘을 부수며 콤보 5에서 FEVER</div>
+    </div>
+    <div class="tap" id="tapStart">TAP TO START</div>
+  </div>
+
+  <div id="over" class="overlay hidden">
+    <div class="ogo" id="overTitle">추락!</div>
+    <div class="oscore" id="overScore">0</div>
+    <div class="obest">BEST <b id="overBest">0</b></div>
+    <div id="overNew" class="hidden">NEW RECORD</div>
+    <button class="again" id="btnAgain">다시 도전</button>
+    <div class="tap small">화면을 눌러도 다시 시작해요</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var TAU = Math.PI * 2;
+
+  /* =====================================================================
+     설정
+     ===================================================================== */
+  var CFG = {
+    CRUISE: 210,          // 자유 비행 순항 속도
+    DASH: 980,            // 대시 초기 속도
+    DASH_T: 0.42,         // 대시 판정(프리즘/스파이크 분쇄) 지속
+    DASH_DRAG: 2.7,       // 대시 후 감속
+    SLOWMO: 0.15,         // 조준 중 시간 배율
+    DRAG_DEAD: 8,         // 이보다 짧은 당김은 각도 무시(손떨림)
+    DRAG_TAP: 16,         // 이보다 짧게 떼면 자동 발사
+    DRAG_GAIN: 0.5,       // 당긴 길이가 조준선 길이에 더해지는 비율
+    MAGNET_DEG: 10,       // 자석 조준이 걸리는 각도(도)
+    MAGNET_CORE: 3.2,     // 완전히 붙는 각도(도)
+    CORE_R: 10.5,
+    CAPTURE_R: 350,       // 궤도 포착 사거리
+    PULL: 760,            // 앵커로 끌려가는 속도
+    ORBIT_SPEED: 205,     // 궤도 선속도(px/s)
+    HITSTOP: 0.025,
+    COMBO_IDLE: 2.8,
+    FEVER_AT: 5,
+    MAGNET_R: 165,
+    MAGNET_PULL: 150,
+    SHIELDS: 3,
+    INVULN: 1.4,
+    PTS: 50,
+    PTS_SPIKE: 80,
+    RISE_BASE: 34,
+    RISE_STEP: 15,
+    RISE_MAX: 300,
+    BAND: 205,
+    GEN_LEAD: 950,
+    CULL_BEHIND: 300,
+    TRAIL_MAX: 24
+  };
+
+  /* =====================================================================
+     테마
+     ===================================================================== */
+  var THEMES = [
+    {
+      id: 'cosmic', name: '코스믹 프리즘',
+      sky: ['#060a22', '#0a1038', '#180f3f'],
+      star: '#dbe8ff',
+      blobs: [
+        { x: 0.20, y: 0.12, r: 0.62, c0: 'rgba(110,240,255,0.30)', c1: 'rgba(70,110,255,0.15)', a: 0.62, s: 0.13, p: 1.2 },
+        { x: 0.82, y: 0.30, r: 0.66, c0: 'rgba(196,120,255,0.26)', c1: 'rgba(80,50,210,0.13)', a: 0.58, s: 0.09, p: 3.1 },
+        { x: 0.46, y: 0.86, r: 0.58, c0: 'rgba(70,255,205,0.17)', c1: 'rgba(30,110,220,0.10)', a: 0.5, s: 0.16, p: 5.0 }
+      ],
+      grid: null,
+      core: '#f2feff', core2: '#5bd8ff', coreGlow: 'rgba(110,230,255,',
+      prism: ['#8ef0ff', '#a98bff', '#7cffd0', '#ffd08a'],
+      prismRim: 'rgba(255,255,255,0.85)',
+      anchor: '#9fc4ff', anchor2: '#5a7bff', anchorBody: 'rgba(10,16,44,0.55)',
+      anchorGlow0: 'rgba(120,180,255,0.30)', anchorGlow1: 'rgba(90,120,255,0.13)',
+      spike: '#2a0f3a', spikeEdge: '#ff5f93', spikeGlow: 'rgba(255,70,130,0.22)',
+      aim: 'rgba(160,244,255,0.85)', aim2: 'rgba(200,160,255,0.5)',
+      danger0: 'rgba(255,80,120,0)', danger1: 'rgba(255,80,120,0.42)', dangerLine: 'rgba(255,120,160,0.85)',
+      panel: 'rgba(12,18,46,0.42)', ring: 'rgba(150,220,255,0.9)',
+      feverA: 'rgba(255,90,180,0.0)', feverB: 'rgba(120,240,255,0.20)'
+    },
+    {
+      id: 'neon', name: '사이버 네온',
+      sky: ['#02050f', '#050a1c', '#090616'],
+      star: '#c9fbff',
+      blobs: [
+        { x: 0.16, y: 0.20, r: 0.55, c0: 'rgba(60,242,255,0.22)', c1: 'rgba(0,120,255,0.10)', a: 0.6, s: 0.11, p: 2.0 },
+        { x: 0.86, y: 0.44, r: 0.58, c0: 'rgba(255,60,240,0.20)', c1: 'rgba(120,0,200,0.10)', a: 0.55, s: 0.15, p: 4.4 }
+      ],
+      grid: 'rgba(60,242,255,0.10)',
+      core: '#f4ffff', core2: '#3cf2ff', coreGlow: 'rgba(60,242,255,',
+      prism: ['#3cf2ff', '#ff3cf0', '#8affc1', '#fff45c'],
+      prismRim: 'rgba(255,255,255,0.9)',
+      anchor: '#3cf2ff', anchor2: '#ff3cf0', anchorBody: 'rgba(4,10,24,0.6)',
+      anchorGlow0: 'rgba(60,242,255,0.28)', anchorGlow1: 'rgba(255,60,240,0.12)',
+      spike: '#240018', spikeEdge: '#ff2e63', spikeGlow: 'rgba(255,46,99,0.26)',
+      aim: 'rgba(60,242,255,0.9)', aim2: 'rgba(255,60,240,0.55)',
+      danger0: 'rgba(255,46,99,0)', danger1: 'rgba(255,46,99,0.45)', dangerLine: 'rgba(255,46,99,0.9)',
+      panel: 'rgba(4,9,22,0.5)', ring: 'rgba(60,242,255,0.95)',
+      feverA: 'rgba(255,60,240,0.0)', feverB: 'rgba(60,242,255,0.20)'
+    },
+    {
+      id: 'candy', name: '선셋 캔디',
+      sky: ['#2a0d3c', '#6d2350', '#c25a63'],
+      star: '#ffe9d6',
+      blobs: [
+        { x: 0.24, y: 0.22, r: 0.66, c0: 'rgba(255,206,140,0.28)', c1: 'rgba(255,120,140,0.14)', a: 0.62, s: 0.10, p: 0.6 },
+        { x: 0.78, y: 0.18, r: 0.58, c0: 'rgba(255,150,190,0.26)', c1: 'rgba(190,80,160,0.13)', a: 0.58, s: 0.13, p: 2.7 },
+        { x: 0.50, y: 0.78, r: 0.70, c0: 'rgba(255,220,180,0.18)', c1: 'rgba(255,140,120,0.10)', a: 0.5, s: 0.08, p: 4.2 }
+      ],
+      grid: null,
+      core: '#fffaf2', core2: '#ffcf7a', coreGlow: 'rgba(255,208,130,',
+      prism: ['#ffd36e', '#ff8fb1', '#ffb27a', '#c9a7ff'],
+      prismRim: 'rgba(255,255,255,0.9)',
+      anchor: '#ffd9a6', anchor2: '#ff8fb1', anchorBody: 'rgba(58,18,40,0.5)',
+      anchorGlow0: 'rgba(255,196,150,0.28)', anchorGlow1: 'rgba(255,120,150,0.13)',
+      spike: '#2c0a1e', spikeEdge: '#ff7a8a', spikeGlow: 'rgba(255,110,130,0.24)',
+      aim: 'rgba(255,236,190,0.9)', aim2: 'rgba(255,150,180,0.55)',
+      danger0: 'rgba(255,122,138,0)', danger1: 'rgba(255,122,138,0.42)', dangerLine: 'rgba(255,150,160,0.9)',
+      panel: 'rgba(58,20,46,0.42)', ring: 'rgba(255,226,180,0.95)',
+      feverA: 'rgba(255,140,170,0.0)', feverB: 'rgba(255,230,170,0.22)'
+    }
+  ];
+
+  /* =====================================================================
+     유틸
+     ===================================================================== */
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function hypot(x, y) { return Math.sqrt(x * x + y * y); }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hexA(hex, a) {
+    if (hex.charAt(0) !== '#') return hex;
+    var h = hex.slice(1);
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function segDist(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var L = dx * dx + dy * dy;
+    var t = L > 0 ? ((px - x1) * dx + (py - y1) * dy) / L : 0;
+    t = clamp(t, 0, 1);
+    return hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+  }
+
+  /* =====================================================================
+     상태
+     ===================================================================== */
+  var S = {
+    mode: 'title',
+    W: 360, H: 520, dpr: 1,
+    landscape: false, inset: 0, fx0: 18, fx1: 342, deadMargin: 52,
+    camY: 0, core: { x: 180, y: 340, vx: 0, vy: -CFG.CRUISE, at: 0 },
+    px: 180, py: 340,
+    hold: false, capAnchor: null, capAngle: 0, capOmega: 0, capR: 60,
+    aim: { x: 0, y: -1 }, aimLen: 250,
+    drag: null, baseAim: { x: 0, y: -1 }, lock: null, aimLocked: 0,
+    nearAnchor: null,
+    dashT: 0, speed: CFG.CRUISE, dashHits: 0, dashTotal: 0,
+    anchors: [], prisms: [], spikes: [],
+    particles: [], rings: [], popups: [], trail: [], stars: [],
+    score: 0, best: 0, combo: 0, comboT: 0, fever: false,
+    shields: CFG.SHIELDS, invuln: 0, hitstop: 0,
+    shake: 0, flash: 0,
+    time: 0, altitude: 0, level: 1, stage: 1, rise: CFG.RISE_BASE,
+    genY: 0, band: 0, lastAnchorX: 180, lastAnchorY: 340,
+    seed: 20261203, rng: null,
+    themeId: 'cosmic', pal: THEMES[0], soundOn: true, tut: false,
+    reason: '', overT: 0, newBest: false, demoAngle: 0,
+    prismsHit: 0, dashes: 0, urls: 0
+  };
+
+  var canvas = null, ctx = null;
+  var AC = null, master = null;
+  var lastTs = 0;
+
+  /* =====================================================================
+     저장값
+     ===================================================================== */
+  function getStore(k) {
+    try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (e) { return null; }
+  }
+  function setStore(k, v) {
+    try { if (window.localStorage) window.localStorage.setItem(k, String(v)); } catch (e) { }
+  }
+  function loadPrefs() {
+    var b = parseInt(getStore('od_best') || '0', 10);
+    S.best = isFinite(b) && b > 0 ? b : 0;
+    var m = getStore('od_mute');
+    S.soundOn = m === '1' ? false : true;
+    var th = getStore('od_theme');
+    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === th) { S.themeId = th; break; }
+    S.tut = getStore('od_tut') === '1';
+  }
+
+  /* =====================================================================
+     사운드 (AudioContext 있으면)
+     ===================================================================== */
+  function audioInit() {
+    if (AC) { if (AC.state === 'suspended' && AC.resume) { try { AC.resume(); } catch (e) { } } return; }
+    var Ctor = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+    if (!Ctor) return;
+    try {
+      AC = new Ctor();
+      master = AC.createGain();
+      master.gain.value = 0.16;
+      master.connect(AC.destination);
+    } catch (e) { AC = null; master = null; }
+  }
+  var PENTA = [0, 2, 4, 7, 9];
+  function note(i, dur, vol, type) {
+    if (!S.soundOn || !AC || !master) return;
+    var oct = Math.floor(i / PENTA.length);
+    var semi = PENTA[((i % PENTA.length) + PENTA.length) % PENTA.length] + oct * 12;
+    var f = 523.25 * Math.pow(2, semi / 12);
+    try {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = type || 'triangle';
+      o.frequency.value = f;
+      var t0 = AC.currentTime;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) { }
+  }
+  function sfxDash() {
+    if (!S.soundOn || !AC || !master) return;
+    try {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sawtooth';
+      var t0 = AC.currentTime;
+      o.frequency.setValueAtTime(760, t0);
+      o.frequency.exponentialRampToValueAtTime(180, t0 + 0.18);
+      g.gain.setValueAtTime(0.06, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + 0.22);
+    } catch (e) { }
+  }
+  function sfxHit() {
+    if (!S.soundOn || !AC || !master) return;
+    try {
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square';
+      var t0 = AC.currentTime;
+      o.frequency.setValueAtTime(150, t0);
+      o.frequency.exponentialRampToValueAtTime(48, t0 + 0.22);
+      g.gain.setValueAtTime(0.09, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + 0.26);
+    } catch (e) { }
+  }
+
+  /* =====================================================================
+     월드 생성
+     ===================================================================== */
+  function orbitRadius(a) { return a.r + 6; }
+
+  function nearestAnchor(c, range, forward) {
+    var best = null, bd = range * range;
+    for (var i = 0; i < S.anchors.length; i++) {
+      var a = S.anchors[i];
+      if (forward && a.y > c.y + 40) continue;   /* 위로 오르는 게임: 앞쪽(위) 행성만 잡는다 */
+      var dx = a.x - c.x, dy = a.y - c.y;
+      var d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = a; }
+    }
+    return best;
+  }
+
+  function nextBand() {
+    var y = S.genY;
+    S.genY -= CFG.BAND;
+    S.band++;
+    var w = Math.max(80, S.fx1 - S.fx0);
+    var lvl = S.level;
+    var x = clamp(S.lastAnchorX + (S.rng() * 2 - 1) * Math.min(215, w * 0.7), S.fx0 + 40, S.fx1 - 40);
+    if (S.band === 1) x = clamp(S.core.x, S.fx0 + 40, S.fx1 - 40);
+    var big = S.rng() < 0.22;
+    var a = {
+      x: x, y: y,
+      r: big ? 66 + S.rng() * 10 : 48 + S.rng() * 12,
+      kind: big ? 'big' : 'std',
+      ph: S.rng() * TAU,
+      spin: (S.rng() * 0.4 + 0.35) * (S.rng() < 0.5 ? -1 : 1)
+    };
+    S.anchors.push(a);
+
+    /* 이전 앵커 → 이번 앵커 경로 위에 프리즘 (대시로 꿰뚫는 선) */
+    var px = S.lastAnchorX, py = S.lastAnchorY;
+    var segx = x - px, segy = y - py;
+    var sl = hypot(segx, segy) || 1;
+    var nx = -segy / sl, ny = segx / sl;
+    var n = 2 + (S.rng() < 0.5 ? 1 : 0) + (lvl > 2 && S.rng() < 0.35 ? 1 : 0);
+    for (var k = 0; k < n; k++) {
+      var t = 0.26 + 0.66 * ((k + 0.5) / n);
+      var off = (S.rng() * 2 - 1) * 26;
+      S.prisms.push({
+        x: px + segx * t + nx * off,
+        y: py + segy * t + ny * off,
+        s: 11 + S.rng() * 5,
+        rot: S.rng() * TAU,
+        vr: (S.rng() * 2 - 1) * 1.1,
+        hue: S.rng(),
+        ph: S.rng() * TAU,
+        dead: false
+      });
+    }
+
+    /* 행성 궤도 링 둘레의 프리즘 — 궤도를 돌며 쓸어담는 맛 */
+    var ringN = S.rng() < 0.55 ? 2 : 1;
+    for (var q = 0; q < ringN; q++) {
+      var ang = S.rng() * TAU;
+      var rr = orbitRadius(a) * (1.55 + S.rng() * 0.55);
+      var pr = { x: a.x + Math.cos(ang) * rr, y: a.y + Math.sin(ang) * rr, s: 10 + S.rng() * 4, rot: S.rng() * TAU, vr: (S.rng() * 2 - 1), hue: S.rng(), ph: S.rng() * TAU, dead: false };
+      if (pr.x > S.fx0 + 12 && pr.x < S.fx1 - 12) S.prisms.push(pr);
+    }
+
+    /* 스파이크 */
+    var chance = 0.30 + Math.min(0.45, lvl * 0.045);
+    if (S.rng() < chance) {
+      var t2 = 0.3 + S.rng() * 0.45;
+      var off2 = S.rng() < 0.12 ? 0 : (S.rng() < 0.5 ? -1 : 1) * (44 + S.rng() * 42);
+      S.spikes.push({
+        x: px + segx * t2 + nx * off2,
+        y: py + segy * t2 + ny * off2,
+        r: 12 + S.rng() * 6,
+        rot: S.rng() * TAU,
+        vr: (S.rng() < 0.5 ? -1 : 1) * (0.7 + S.rng() * 0.8),
+        dead: false
+      });
+    }
+
+    S.lastAnchorX = x;
+    S.lastAnchorY = y;
+  }
+
+  function generate() {
+    var guard = 0;
+    while (S.genY > S.camY - CFG.GEN_LEAD && guard++ < 40) nextBand();
+  }
+
+  function cull() {
+    var limit = S.camY + S.H + CFG.CULL_BEHIND;
+    var out = [], i;
+    for (i = 0; i < S.anchors.length; i++) if (S.anchors[i].y < limit) out.push(S.anchors[i]);
+    S.anchors = out;
+    out = [];
+    for (i = 0; i < S.prisms.length; i++) { var p = S.prisms[i]; if (!p.dead && p.y < limit) out.push(p); }
+    S.prisms = out;
+    out = [];
+    for (i = 0; i < S.spikes.length; i++) { var s = S.spikes[i]; if (!s.dead && s.y < limit) out.push(s); }
+    S.spikes = out;
+  }
+
+  function makeStars() {
+    var rng = mulberry32(9917);
+    S.stars = [];
+    for (var i = 0; i < 92; i++) {
+      S.stars.push({
+        x: rng(), y: rng(),
+        r: 0.5 + rng() * 1.5,
+        p: 0.08 + rng() * 0.55,
+        tw: 0.6 + rng() * 1.8,
+        a: 0.4 + rng() * 0.6
+      });
+    }
+  }
+
+  function resetWorld() {
+    S.rng = mulberry32(S.seed);
+    S.anchors = []; S.prisms = []; S.spikes = [];
+    S.particles = []; S.rings = []; S.popups = []; S.trail = [];
+    S.camY = 0;
+    S.core.x = clamp((S.fx0 + S.fx1) / 2, S.fx0 + 20, S.fx1 - 20);
+    S.core.y = S.H * 0.68;
+    S.core.vx = 0; S.core.vy = -CFG.CRUISE;
+    S.px = S.core.x; S.py = S.core.y;
+    S.capAnchor = null; S.hold = false;
+    S.drag = null; S.lock = null; S.aimLocked = 0; S.baseAim = { x: 0, y: -1 };
+    S.speed = CFG.CRUISE; S.dashT = 0;
+    S.aim = { x: 0, y: -1 };
+    S.combo = 0; S.comboT = 0; S.fever = false;
+    S.shields = CFG.SHIELDS; S.invuln = 0; S.hitstop = 0;
+    S.score = 0; S.shake = 0; S.flash = 0;
+    S.prismsHit = 0; S.dashes = 0;
+    S.altitude = 0; S.level = 1; S.stage = 1; S.rise = CFG.RISE_BASE;
+    S.genY = S.core.y - 235;
+    S.band = 0;
+    S.lastAnchorX = S.core.x;
+    S.lastAnchorY = S.core.y;
+    S.demoAngle = -Math.PI * 0.5;
+    generate();
+    S.nearAnchor = nearestAnchor(S.core, CFG.CAPTURE_R, true);
+  }
+
+  /* =====================================================================
+     게임 흐름
+     ===================================================================== */
+  function startGame() {
+    resetWorld();
+    S.mode = 'playing';
+    S.reason = ''; S.overT = 0; S.newBest = false;
+    if (!S.tut) { S.tut = true; setStore('od_tut', '1'); }
+    hideOverlay('title'); hideOverlay('over');
+    showHint(true);
+    setTimeout(function () { showHint(false); }, 4200);
+    syncHud();
+    audioInit();
+  }
+
+  function gameOver(reason) {
+    if (S.mode !== 'playing') return;
+    S.mode = 'over';
+    S.reason = reason;
+    S.overT = 0;
+    S.hold = false;
+    S.capAnchor = null;
+    S.drag = null; S.lock = null; S.aimLocked = 0;
+    S.newBest = S.score > S.best;
+    if (S.newBest) { S.best = S.score; setStore('od_best', S.best); }
+    syncHud();
+    var t = document.getElementById('overTitle');
+    if (t) t.textContent = reason === 'crash' ? '충돌!' : '추락!';
+    var sc = document.getElementById('overScore');
+    if (sc) sc.textContent = String(S.score);
+    var ob = document.getElementById('overBest');
+    if (ob) ob.textContent = String(S.best);
+    var nw = document.getElementById('overNew');
+    if (nw) { nw.classList.toggle('hidden', !S.newBest); }
+    showOverlay('over');
+    shake(6);
+    sfxHit();
+  }
+
+  /* =====================================================================
+     입력 — 당겨서 조준(슬링샷) + 프리즘 자석 보정
+     ===================================================================== */
+  var MAGNET_RAD = CFG.MAGNET_DEG * Math.PI / 180;
+  var MAGNET_CORE = CFG.MAGNET_CORE * Math.PI / 180;
+
+  function unitFrom(dx, dy) {
+    var m = hypot(dx, dy) || 1;
+    return { x: dx / m, y: dy / m };
+  }
+  function wrapPi(a) {
+    while (a > Math.PI) a -= TAU;
+    while (a < -Math.PI) a += TAU;
+    return a;
+  }
+  function smoothstep(e0, e1, x) {
+    var t = clamp((x - e0) / ((e1 - e0) || 1e-6), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function aimFromHeading() {
+    var m = hypot(S.core.vx, S.core.vy) || 1;
+    S.aim = { x: S.core.vx / m, y: S.core.vy / m };
+    S.baseAim = { x: S.aim.x, y: S.aim.y };
+    S.aimLen = 190;
+  }
+
+  /* 조준선 근처(각도 maxAng 이내)의 프리즘 중 가장 잘 맞는 하나 */
+  function bestPrismAlong(aim, maxAng, maxLen) {
+    var c = S.core, best = null, bs = 1e9;
+    for (var i = 0; i < S.prisms.length; i++) {
+      var p = S.prisms[i];
+      if (p.dead) continue;
+      var dx = p.x - c.x, dy = p.y - c.y;
+      var d = hypot(dx, dy);
+      if (d < 26 || d > maxLen) continue;
+      var dot = (dx * aim.x + dy * aim.y) / d;
+      var ang = Math.acos(clamp(dot, -1, 1));
+      if (ang > maxAng) continue;
+      var score = ang * 1.7 + d / (maxLen * 5);
+      if (score < bs) { bs = score; best = p; }
+    }
+    return best;
+  }
+
+  /* 드래그가 없거나 아주 짧을 때의 기본 조준: 위쪽, 앞에 프리즘이 있으면 그쪽 */
+  function autoAimDir() {
+    var c = S.core;
+    var maxLen = Math.max(240, S.H * 0.55);
+    var best = bestPrismAlong({ x: 0, y: -1 }, Math.PI * 0.36, maxLen);
+    if (best) return unitFrom(best.x - c.x, best.y - c.y);
+    return { x: 0, y: -1 };
+  }
+
+  /* 조준 확정: 자석 보정을 적용해 S.aim/S.lock 갱신 */
+  function applyAim(x, y) {
+    var c = S.core;
+    var m = hypot(x, y) || 1;
+    x = x / m; y = y / m;
+    S.baseAim = { x: x, y: y };
+    var baseL = Math.max(190, S.H * 0.42);
+    var pull = S.drag ? S.drag.len : 0;
+    S.aimLen = clamp(baseL + pull * CFG.DRAG_GAIN, baseL, Math.max(300, S.H * 0.72));
+
+    var target = bestPrismAlong(S.baseAim, MAGNET_RAD, S.aimLen * 1.35);
+    S.lock = null; S.aimLocked = 0;
+    if (target) {
+      var tdx = target.x - c.x, tdy = target.y - c.y;
+      var aimAng = Math.atan2(y, x);
+      var tgtAng = Math.atan2(tdy, tdx);
+      var da = wrapPi(tgtAng - aimAng);
+      var w = smoothstep(MAGNET_RAD, MAGNET_CORE, Math.abs(da));  /* 10°→0, 3.2°→1 */
+      var a = aimAng + da * w;
+      x = Math.cos(a); y = Math.sin(a);
+      S.aimLocked = w;
+      if (w > 0.55) S.lock = target;
+    }
+    S.aim = { x: x, y: y };
+    return S.aim;
+  }
+
+  /* 지금 당김 상태로 조준선을 다시 계산(코어가 움직여도 각도는 유지) */
+  function refreshAim() {
+    var base = S.baseAim || { x: 0, y: -1 };
+    if (S.drag && S.drag.active && S.drag.len >= CFG.DRAG_DEAD) base = { x: S.drag.ux, y: S.drag.uy };
+    applyAim(base.x, base.y);
+  }
+
+  function dragStart(x, y) {
+    S.drag = { active: true, ox: x, oy: y, x: x, y: y, len: 0, ux: 0, uy: -1 };
+  }
+
+  function dragMove(x, y) {
+    if (!S.drag || !S.drag.active) return false;
+    S.drag.x = x; S.drag.y = y;
+    /* 누른 지점에서 당긴 반대 방향이 발사 방향 (새총) */
+    var dx = S.drag.ox - x, dy = S.drag.oy - y;
+    var len = hypot(dx, dy);
+    S.drag.len = len;
+    if (len >= CFG.DRAG_DEAD) {
+      S.drag.ux = dx / len; S.drag.uy = dy / len;
+      S.baseAim = { x: S.drag.ux, y: S.drag.uy };
+    }
+    refreshAim();
+    return true;
+  }
+
+  function captureAnchor(a) {
+    var c = S.core;
+    S.capAnchor = a;
+    S.capR = orbitRadius(a);
+    S.capAngle = Math.atan2(c.y - a.y, c.x - a.x);
+    if (!isFinite(S.capAngle)) S.capAngle = -Math.PI * 0.5;
+    S.capOmega = 0;
+    S.aimLen = Math.max(190, S.H * 0.42);
+    addRing(c.x, c.y, 6, 40, 0.32, S.pal.ring, 2.2);
+    note(2, 0.1, 0.05, 'sine');
+  }
+
+  /* 조준 시작: 가장 가까운 행성에 붙어 고정 각도로 대기 */
+  function armAim() {
+    var a = nearestAnchor(S.core, CFG.CAPTURE_R, true);
+    if (a) {
+      if (S.capAnchor !== a) captureAnchor(a);
+      orbitStep(a, 0);
+    } else {
+      S.capAnchor = null;
+      S.capR = 0;
+    }
+    S.baseAim = autoAimDir();
+    refreshAim();
+  }
+
+  function press(x, y) {
+    if (S.mode === 'title') { startGame(); }
+    else if (S.mode === 'over') {
+      if (S.overT > 0.55) startGame();
+      else return false;
+    } else if (S.mode !== 'playing' || S.hold) return false;
+    S.hold = true;
+    audioInit();
+    if (typeof x !== 'number' || typeof y !== 'number') { x = S.core.x; y = S.core.y - S.camY; }
+    dragStart(x, y);
+    armAim();
+    return true;
+  }
+
+  function release() {
+    if (S.mode !== 'playing' || !S.hold) {
+      S.hold = false; S.drag = null; S.lock = null; S.aimLocked = 0;
+      return false;
+    }
+    S.hold = false;
+    var tap = !S.drag || S.drag.len < CFG.DRAG_TAP;
+    if (tap) {
+      /* 짧은 탭: 위쪽(또는 가장 가까운 프리즘)으로 자동 발사 */
+      var auto = autoAimDir();
+      applyAim(auto.x, auto.y);
+    } else {
+      refreshAim();
+    }
+    var dir = S.aim;
+    var m = hypot(dir.x, dir.y) || 1;
+    var sp = S.capAnchor ? CFG.DASH : 620;
+    S.core.vx = dir.x / m * sp;
+    S.core.vy = dir.y / m * sp;
+    S.speed = sp;
+    S.dashT = CFG.DASH_T;
+    S.dashHits = 0; S.dashTotal = 0;
+    S.capAnchor = null;
+    S.drag = null; S.lock = null; S.aimLocked = 0;
+    S.dashes++;
+    shake(1.6);
+    sfxDash();
+    burst(S.core.x, S.core.y, 8, S.pal.prism[0], 120, 0.3);
+    return true;
+  }
+
+  /* =====================================================================
+     물리
+     ===================================================================== */
+  function wallBounce() {
+    var c = S.core, r = CFG.CORE_R;
+    if (c.x < S.fx0 + r) { c.x = S.fx0 + r; c.vx = Math.abs(c.vx); addRing(c.x, c.y, 4, 26, 0.28, S.pal.aim, 2); }
+    else if (c.x > S.fx1 - r) { c.x = S.fx1 - r; c.vx = -Math.abs(c.vx); addRing(c.x, c.y, 4, 26, 0.28, S.pal.aim, 2); }
+  }
+
+  function freeStep(dt) {
+    var c = S.core;
+    S.speed = CFG.CRUISE + (S.speed - CFG.CRUISE) * Math.exp(-CFG.DASH_DRAG * dt);
+    if (S.speed < CFG.CRUISE + 1) S.speed = CFG.CRUISE;
+    var m = hypot(c.vx, c.vy) || 1;
+    c.vx = c.vx / m * S.speed;
+    c.vy = c.vy / m * S.speed;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    if (S.dashT > 0) {
+      S.dashT -= dt;
+      if (S.dashT <= 0) {
+        S.dashT = 0;
+        if (S.dashHits > 1) {
+          addPopup(c.x, c.y - 18, '+' + S.dashTotal + ' x' + S.dashHits + '!', S.pal.prism[1], 19);
+        }
+      }
+    }
+    wallBounce();
+  }
+
+  /* 조준 중에는 행성 궤도 위의 한 지점에 붙어 멈춘다 (자동 회전 없음) */
+  function orbitStep(a, dt) {
+    var c = S.core, R = S.capR;
+    var tx = a.x + Math.cos(S.capAngle) * R;
+    var ty = a.y + Math.sin(S.capAngle) * R;
+    var dx = tx - c.x, dy = ty - c.y;
+    var d = hypot(dx, dy);
+    if (d > 0.35) {
+      var step = Math.min(d, (CFG.PULL * 0.62 + d * 7) * Math.max(0, dt));
+      c.x += dx / d * step;
+      c.y += dy / d * step;
+      if (dt > 0 && Math.random() < 0.5) addParticle(c.x, c.y, 0, 0, 0.35, S.pal.anchor, 2.2);
+    }
+    c.vx = 0; c.vy = 0;
+  }
+
+  function holdStep(dt) {
+    var c = S.core;
+    /* 잡고 있는 행성은 사거리를 크게 벗어나기 전까지 유지한다 */
+    var a = S.capAnchor;
+    if (!a || hypot(a.x - c.x, a.y - c.y) > CFG.CAPTURE_R * 1.2) {
+      a = nearestAnchor(c, CFG.CAPTURE_R, true);
+      if (a) captureAnchor(a);
+      else { S.capAnchor = null; S.capR = 0; }
+    }
+    if (a) {
+      orbitStep(a, dt);
+    } else {
+      /* 잡을 행성이 없으면 거의 제자리에 머문다 */
+      c.x += c.vx * 0.2 * dt;
+      c.y += c.vy * 0.2 * dt;
+      wallBounce();
+    }
+    refreshAim();
+  }
+
+  function cameraStep(dt, wdt) {
+    var c = S.core;
+    S.camY -= S.rise * wdt;
+    var target = c.y - S.H * 0.60;
+    if (target < S.camY) S.camY += (target - S.camY) * Math.min(1, dt * 7);
+    if (S.camY > c.y - 30) S.camY = c.y - 30;
+    S.altitude = Math.max(S.altitude, -S.camY);
+    S.level = 1 + Math.floor(S.altitude / 1400);
+    if (S.level !== S.stage) { S.stage = S.level; flashStage(); }
+    S.rise = Math.min(CFG.RISE_MAX, CFG.RISE_BASE + (S.level - 1) * CFG.RISE_STEP);
+  }
+
+  /* =====================================================================
+     충돌 & 점수
+     ===================================================================== */
+  function destroyPrism(p) {
+    if (p.dead) return;
+    p.dead = true;
+    S.prismsHit++;
+    S.combo++;
+    S.comboT = CFG.COMBO_IDLE;
+    var wasFever = S.fever;
+    S.fever = S.combo >= CFG.FEVER_AT;
+    var pts = CFG.PTS + Math.min(S.combo, 20) * 5;
+    if (S.fever) pts *= 2;
+    S.score += pts;
+    var dashing = S.dashT > 0;
+    if (dashing) {
+      S.hitstop = CFG.HITSTOP;
+      S.dashHits++;
+      S.dashTotal += pts;
+      shake(9 + Math.min(10, S.combo));
+    } else {
+      shake(4);
+    }
+    var col = S.pal.prism[(p.hue * 4 | 0) % 4];
+    burst(p.x, p.y, dashing ? 14 : 9, col, dashing ? 300 : 190, 0.62);
+    addRing(p.x, p.y, p.s * 0.7, dashing ? 150 : 105, 0.42, col, dashing ? 3 : 2);
+    addPopup(p.x, p.y - p.s - 4, '+' + pts, col, dashing ? 17 : 15);
+    note(S.combo - 1, 0.22, 0.09, 'triangle');
+    if (!wasFever && S.fever) { addPopup(S.core.x, S.core.y - 44, 'FEVER!', S.pal.prism[1], 26); shake(14); }
+    syncHud(true);
+  }
+
+  function destroySpike(s) {
+    s.dead = true;
+    var pts = CFG.PTS_SPIKE;
+    if (S.fever) pts *= 2;
+    S.score += pts;
+    S.combo++;
+    S.comboT = CFG.COMBO_IDLE;
+    S.fever = S.combo >= CFG.FEVER_AT;
+    burst(s.x, s.y, 16, S.pal.spikeEdge, 320, 0.7);
+    addRing(s.x, s.y, s.r, 190, 0.5, S.pal.spikeEdge, 3.4);
+    addPopup(s.x, s.y - s.r - 6, '+' + pts, S.pal.spikeEdge, 17);
+    S.hitstop = CFG.HITSTOP;
+    shake(16);
+    note(S.combo + 2, 0.26, 0.1, 'sawtooth');
+    syncHud();
+  }
+
+  function hitSpike(s) {
+    if (S.hold) return;   /* 조준 중에는 안전: 실수로 스치지 않는다 */
+    if (S.dashT > 0) { destroySpike(s); return; }
+    if (S.invuln > 0) return;
+    S.shields--;
+    S.invuln = CFG.INVULN;
+    S.flash = 0.65;
+    S.combo = 0; S.comboT = 0; S.fever = false;
+    var c = S.core;
+    var dx = c.x - s.x, dy = c.y - s.y;
+    var d = hypot(dx, dy) || 1;
+    c.vx = dx / d * 400;
+    c.vy = dy / d * 400;
+    S.speed = 400;
+    S.dashT = 0;
+    burst(c.x, c.y, 18, S.pal.spikeEdge, 340, 0.8);
+    addRing(c.x, c.y, 8, 230, 0.55, S.pal.spikeEdge, 4);
+    shake(22);
+    sfxHit();
+    if (typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate(30); } catch (e) { } }
+    if (S.shields <= 0) gameOver('crash');
+    syncHud();
+  }
+
+  function collisions() {
+    var c = S.core;
+    var x1 = S.px, y1 = S.py, x2 = c.x, y2 = c.y;
+    for (var i = 0; i < S.prisms.length; i++) {
+      var p = S.prisms[i];
+      if (p.dead) continue;
+      if (segDist(p.x, p.y, x1, y1, x2, y2) < p.s * 0.88 + CFG.CORE_R * 0.85) destroyPrism(p);
+    }
+    for (var j = 0; j < S.spikes.length; j++) {
+      var s = S.spikes[j];
+      if (s.dead) continue;
+      if (segDist(s.x, s.y, x1, y1, x2, y2) < s.r * 0.8 + CFG.CORE_R * 0.9) hitSpike(s);
+    }
+  }
+
+  function magnetStep(dt) {
+    if (!S.fever) return;
+    var c = S.core;
+    for (var i = 0; i < S.prisms.length; i++) {
+      var p = S.prisms[i];
+      var dx = c.x - p.x, dy = c.y - p.y;
+      var d = hypot(dx, dy);
+      if (d > 4 && d < CFG.MAGNET_R) {
+        p.x += dx / d * CFG.MAGNET_PULL * dt;
+        p.y += dy / d * CFG.MAGNET_PULL * dt;
+      }
+    }
+  }
+
+  function comboStep(dt) {
+    if (S.combo > 0) {
+      S.comboT -= dt;
+      if (S.comboT <= 0) {
+        S.combo = 0; S.comboT = 0; S.fever = false;
+        syncHud();
+      }
+    }
+  }
+
+  function deadlineCheck() {
+    if (S.core.y > S.camY + S.H - S.deadMargin) gameOver('void');
+  }
+
+  /* =====================================================================
+     업데이트
+     ===================================================================== */
+  function update(dt) {
+    if (!(dt > 0)) return;
+    dt = Math.min(dt, 0.05);
+    S.time += dt;
+    updateFx(dt);
+    if (S.mode === 'title') { titleStep(dt); return; }
+    if (S.mode === 'over') { S.overT += dt; return; }
+
+    if (S.invuln > 0) S.invuln = Math.max(0, S.invuln - dt);
+    if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 2.6);
+
+    var scale = S.hold ? CFG.SLOWMO : 1;
+    var wdt = dt * scale;
+    if (S.hitstop > 0) { S.hitstop -= dt; wdt = 0; }
+
+    if (wdt > 0) {
+      S.px = S.core.x; S.py = S.core.y;
+      if (S.hold) holdStep(wdt); else freeStep(wdt);
+      cameraStep(dt, wdt);
+      generate(); cull();
+      magnetStep(wdt);
+      collisions();
+      comboStep(wdt);
+      deadlineCheck();
+    }
+    S.nearAnchor = nearestAnchor(S.core, CFG.CAPTURE_R, true);
+    if (S.hold && S.mode === 'playing' && !S.capAnchor) S.nearAnchor = null;
+    trailStep(dt);
+  }
+
+  function titleStep(dt) {
+    var a = S.anchors[0];
+    if (a) {
+      S.demoAngle += dt * 0.85;
+      var R = orbitRadius(a);
+      S.core.x = a.x + Math.cos(S.demoAngle) * R;
+      S.core.y = a.y + Math.sin(S.demoAngle) * R;
+      var sgn = S.demoAngle % TAU;
+      S.aim = { x: -Math.sin(S.demoAngle), y: Math.cos(S.demoAngle) };
+      S.aimLen = 210;
+    }
+    S.camY += (0 - S.camY) * Math.min(1, dt * 3);
+    S.nearAnchor = a || null;
+    trailStep(dt);
+  }
+
+  function trailStep(dt) {
+    var t = S.trail;
+    t.push({ x: S.core.x, y: S.core.y, life: 0.45 });
+    for (var i = t.length - 1; i >= 0; i--) {
+      t[i].life -= dt;
+      if (t[i].life <= 0) t.splice(i, 1);
+    }
+    if (t.length > CFG.TRAIL_MAX) t.splice(0, t.length - CFG.TRAIL_MAX);
+  }
+
+  /* =====================================================================
+     이펙트
+     ===================================================================== */
+  function shake(v) { S.shake = Math.max(S.shake, v); }
+
+  function addParticle(x, y, vx, vy, life, color, size) {
+    if (S.particles.length > 260) return;
+    S.particles.push({ x: x, y: y, vx: vx, vy: vy, life: life, max: life, color: color, size: size, rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 8, kind: 'dot' });
+  }
+  function burst(x, y, n, color, speed, life) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * TAU;
+      var sp = speed * (0.35 + Math.random() * 0.85);
+      S.particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: life * (0.6 + Math.random() * 0.7), max: life,
+        color: color, size: 2 + Math.random() * 3.4,
+        rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 12,
+        kind: 'shard'
+      });
+    }
+    if (S.particles.length > 300) S.particles.splice(0, S.particles.length - 300);
+  }
+  function addRing(x, y, r, vr, life, color, lw) {
+    if (S.rings.length > 26) S.rings.shift();
+    S.rings.push({ x: x, y: y, r: r, vr: vr, life: life, max: life, color: color, lw: lw || 2 });
+  }
+  function addPopup(x, y, text, color, size) {
+    if (S.popups.length > 22) S.popups.shift();
+    S.popups.push({ x: x, y: y, text: text, color: color, size: size || 16, life: 0.9, max: 0.9 });
+  }
+
+  function updateFx(dt) {
+    var i, p;
+    S.shake *= Math.exp(-7 * dt);
+    if (S.shake < 0.15) S.shake = 0;
+    for (i = S.particles.length - 1; i >= 0; i--) {
+      p = S.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { S.particles.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vx *= Math.exp(-1.8 * dt); p.vy *= Math.exp(-1.8 * dt);
+      p.rot += p.vr * dt;
+    }
+    for (i = S.rings.length - 1; i >= 0; i--) {
+      var r = S.rings[i];
+      r.life -= dt;
+      if (r.life <= 0) { S.rings.splice(i, 1); continue; }
+      r.r += r.vr * dt;
+    }
+    for (i = S.popups.length - 1; i >= 0; i--) {
+      var q = S.popups[i];
+      q.life -= dt;
+      if (q.life <= 0) { S.popups.splice(i, 1); continue; }
+      q.y -= 42 * dt;
+    }
+    for (i = 0; i < S.prisms.length; i++) S.prisms[i].rot += S.prisms[i].vr * dt;
+    for (i = 0; i < S.spikes.length; i++) S.spikes[i].rot += S.spikes[i].vr * dt;
+  }
+
+  function flashStage() {
+    addPopup(S.core.x, S.camY + S.H * 0.3, 'STAGE ' + S.stage, S.pal.prism[2], 22);
+    shake(8);
+    var el = document.getElementById('stageVal');
+    if (el) el.textContent = String(S.stage);
+    var chip = document.getElementById('stageChip');
+    if (chip) chip.classList.add('on');
+  }
+
+  /* =====================================================================
+     HUD
+     ===================================================================== */
+  function syncHud(pop) {
+    var el = document.getElementById('score');
+    if (el) {
+      el.textContent = String(S.score);
+      if (pop && el.classList) {
+        el.classList.remove('pop');
+        el.classList.add('pop');
+      }
+    }
+    var b = document.getElementById('bestVal');
+    if (b) b.textContent = String(S.best);
+    var f = document.getElementById('comboFill');
+    if (f) f.style.width = Math.min(100, (S.combo / CFG.FEVER_AT) * 100) + '%';
+    var ct = document.getElementById('comboTxt');
+    if (ct) {
+      ct.textContent = S.combo > 0 ? (S.fever ? 'FEVER x' + S.combo : 'COMBO x' + S.combo) : '';
+      ct.classList.toggle('on', S.combo > 0);
+    }
+    var sh = document.getElementById('shields');
+    if (sh && sh.children) {
+      for (var i = 0; i < sh.children.length; i++) {
+        sh.children[i].classList.toggle('off', i >= S.shields);
+      }
+    }
+  }
+
+  function showOverlay(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+  function hideOverlay(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+  function showHint(on) {
+    var el = document.getElementById('hint');
+    if (el) el.classList.toggle('on', !!on);
+  }
+
+  function applyTheme(id, silent) {
+    var pal = THEMES[0], i;
+    for (i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) pal = THEMES[i];
+    S.themeId = pal.id;
+    S.pal = pal;
+    if (document.body && document.body.classList) {
+      document.body.classList.remove('theme-cosmic', 'theme-neon', 'theme-candy');
+      document.body.classList.add('theme-' + pal.id);
+    }
+    var meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
+    if (meta && meta.setAttribute) meta.setAttribute('content', pal.sky[0]);
+    if (!silent) setStore('od_theme', pal.id);
+    var btn = document.getElementById('btnTheme');
+    if (btn && btn.setAttribute) btn.setAttribute('aria-label', '테마: ' + pal.name);
+  }
+
+  function toggleTheme() {
+    var i = 0;
+    for (var k = 0; k < THEMES.length; k++) if (THEMES[k].id === S.themeId) i = k;
+    applyTheme(THEMES[(i + 1) % THEMES.length].id, false);
+    addPopup(S.core.x, S.core.y - 34, THEMES[(i + 1) % THEMES.length].name, S.pal.prism[0], 15);
+    note(7, 0.16, 0.06, 'sine');
+    return S.themeId;
+  }
+
+  function toggleSound() {
+    S.soundOn = !S.soundOn;
+    setStore('od_mute', S.soundOn ? '0' : '1');
+    var btn = document.getElementById('btnSound');
+    if (btn) btn.textContent = S.soundOn ? '🔊' : '🔇';
+    if (S.soundOn) { audioInit(); note(4, 0.14, 0.07, 'sine'); }
+    return S.soundOn;
+  }
+
+  /* =====================================================================
+     렌더
+     ===================================================================== */
+  function drawSky(g, W, H, pal, t) {
+    var lg = g.createLinearGradient(0, 0, W * 0.35, H);
+    lg.addColorStop(0, pal.sky[0]);
+    lg.addColorStop(0.55, pal.sky[1]);
+    lg.addColorStop(1, pal.sky[2]);
+    g.fillStyle = lg;
+    g.fillRect(0, 0, W, H);
+    for (var i = 0; i < pal.blobs.length; i++) {
+      var b = pal.blobs[i];
+      var x = W * b.x + Math.sin(t * b.s + b.p) * W * 0.16;
+      var y = H * b.y + Math.cos(t * b.s * 0.8 + b.p) * H * 0.10;
+      var rr = Math.max(W, H) * b.r;
+      var rg = g.createRadialGradient(x, y, 0, x, y, rr);
+      rg.addColorStop(0, b.c0);
+      rg.addColorStop(0.55, b.c1);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg;
+      g.globalAlpha = b.a;
+      g.fillRect(0, 0, W, H);
+      g.globalAlpha = 1;
+    }
+  }
+
+  function drawStars(g, W, H, cy, pal, t) {
+    for (var i = 0; i < S.stars.length; i++) {
+      var st = S.stars[i];
+      var y = (((st.y * H - cy * st.p) % H) + H) % H;
+      var a = (0.28 + 0.6 * Math.abs(Math.sin(t * st.tw + st.p * 30))) * st.a;
+      g.globalAlpha = a * 0.9;
+      g.fillStyle = pal.star;
+      g.beginPath();
+      g.arc(st.x * W, y, st.r, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawGrid(g, W, H, cy, pal) {
+    if (!pal.grid) return;
+    g.strokeStyle = pal.grid;
+    g.lineWidth = 1;
+    var step = 48;
+    var off = ((-cy * 0.35) % step + step) % step;
+    g.beginPath();
+    for (var y = off; y < H; y += step) { g.moveTo(0, y); g.lineTo(W, y); }
+    for (var x = 0; x < W; x += step) { g.moveTo(x, 0); g.lineTo(x, H); }
+    g.stroke();
+  }
+
+  function drawDeadline(g, W, H, pal, t) {
+    var y = H - S.deadMargin;
+    g.beginPath();
+    g.moveTo(0, H + 2);
+    g.lineTo(0, y);
+    for (var x = 0; x <= W; x += 7) {
+      g.lineTo(x, y + Math.sin(x * 0.021 + t * 2.1) * 3.2);
+    }
+    g.lineTo(W, H + 2);
+    g.closePath();
+    var lg = g.createLinearGradient(0, y, 0, H);
+    lg.addColorStop(0, pal.danger0);
+    lg.addColorStop(0.45, pal.danger1);
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = lg;
+    g.fill();
+    g.strokeStyle = pal.dangerLine;
+    g.globalAlpha = 0.5 + 0.3 * Math.sin(t * 3.4);
+    g.lineWidth = 1.6;
+    g.beginPath();
+    for (var x2 = 0; x2 <= W; x2 += 7) {
+      var yy = y + Math.sin(x2 * 0.021 + t * 2.1) * 3.2;
+      if (x2 === 0) g.moveTo(x2, yy); else g.lineTo(x2, yy);
+    }
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  function drawAnchor(g, a, cy, t, pal) {
+    var y = a.y - cy;
+    if (y < -220 || y > S.H + 220) return;
+    var R = a.r;
+    var rg = g.createRadialGradient(a.x, y, R * 0.15, a.x, y, R * 2.15);
+    rg.addColorStop(0, pal.anchorGlow0);
+    rg.addColorStop(0.5, pal.anchorGlow1);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(a.x, y, R * 2.15, 0, TAU); g.fill();
+
+    g.fillStyle = pal.anchorBody;
+    g.beginPath(); g.arc(a.x, y, R * 0.88, 0, TAU); g.fill();
+
+    var ig = g.createRadialGradient(a.x - R * 0.26, y - R * 0.32, R * 0.05, a.x + R * 0.1, y + R * 0.12, R * 0.62);
+    ig.addColorStop(0, '#ffffff');
+    ig.addColorStop(0.32, pal.anchor);
+    ig.addColorStop(1, pal.anchor2);
+    g.globalAlpha = 0.9;
+    g.fillStyle = ig;
+    g.beginPath(); g.arc(a.x, y, R * 0.46, 0, TAU); g.fill();
+    g.globalAlpha = 1;
+
+    var rim = g.createRadialGradient(a.x, y, R * 0.3, a.x, y, R * 0.49);
+    rim.addColorStop(0, 'rgba(0,0,0,0)');
+    rim.addColorStop(0.65, 'rgba(4,8,26,0.10)');
+    rim.addColorStop(1, 'rgba(4,8,26,0.30)');
+    g.fillStyle = rim;
+    g.beginPath(); g.arc(a.x, y, R * 0.5, 0, TAU); g.fill();
+
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
+    g.lineWidth = 1.2;
+    g.beginPath(); g.arc(a.x - R * 0.08, y - R * 0.08, R * 0.33, -2.6, -0.7); g.stroke();
+
+    g.strokeStyle = pal.anchor;
+    g.lineWidth = 2.2;
+    g.beginPath(); g.arc(a.x, y, R * 0.88, 0, TAU); g.stroke();
+
+    g.strokeStyle = pal.anchor2;
+    g.lineWidth = 3.4;
+    g.beginPath(); g.arc(a.x, y, R * 0.88, t * a.spin + a.ph, t * a.spin + a.ph + 1.35); g.stroke();
+
+    for (var k = 0; k < 3; k++) {
+      var ang = t * (0.75 + k * 0.24) + a.ph + k * 2.09;
+      var sx = a.x + Math.cos(ang) * R * 1.04;
+      var sy = y + Math.sin(ang) * R * 1.04;
+      g.fillStyle = pal.anchor;
+      g.globalAlpha = 0.85;
+      g.beginPath(); g.arc(sx, sy, 2.1, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+    }
+  }
+
+  function drawCaptureRing(g, a, cy, t, pal) {
+    var y = a.y - cy;
+    if (y < -100 || y > S.H + 100) return;
+    var R = orbitRadius(a);
+    g.strokeStyle = pal.aim;
+    g.globalAlpha = 0.28 + 0.12 * Math.sin(t * 4);
+    g.lineWidth = 1.4;
+    g.beginPath(); g.arc(a.x, y, R, 0, TAU); g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  /* 잡을 수 있는 행성 표시 — 큰 사거리 원 대신 행성 둘레의 얇은 링 + 틱 */
+  function drawCaptureRange(g, a, cy, t, pal) {
+    var y = a.y - cy;
+    if (y < -120 || y > S.H + 120) return;
+    var R = a.r * 1.14;
+    g.globalAlpha = 0.15 + 0.09 * Math.sin(t * 3.2);
+    g.strokeStyle = pal.aim;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(a.x, y, R, 0, TAU);
+    g.stroke();
+    g.globalAlpha = 0.34 + 0.18 * Math.sin(t * 3.2);
+    g.lineWidth = 2;
+    for (var k = 0; k < 4; k++) {
+      var ang = t * 0.7 + k * (TAU / 4);
+      g.beginPath();
+      g.moveTo(a.x + Math.cos(ang) * (R + 3), y + Math.sin(ang) * (R + 3));
+      g.lineTo(a.x + Math.cos(ang) * (R + 9), y + Math.sin(ang) * (R + 9));
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawPrism(g, p, cy, t, pal) {
+    var y = p.y - cy;
+    if (y < -70 || y > S.H + 70) return;
+    var s = p.s * (1 + 0.05 * Math.sin(t * 2.6 + p.ph));
+    var col = pal.prism[(p.hue * 4 | 0) % 4];
+    g.save();
+    g.translate(p.x, y);
+    g.rotate(p.rot);
+    var rg = g.createRadialGradient(0, 0, s * 0.1, 0, 0, s * 2.1);
+    rg.addColorStop(0, hexA(col, 0.30));
+    rg.addColorStop(1, hexA(col, 0));
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(0, 0, s * 2.1, 0, TAU); g.fill();
+
+    var k = s * 0.56;
+    g.beginPath();
+    g.moveTo(0, -s);
+    g.lineTo(k, -k);
+    g.lineTo(s, 0);
+    g.lineTo(k, k);
+    g.lineTo(0, s);
+    g.lineTo(-k, k);
+    g.lineTo(-s, 0);
+    g.lineTo(-k, -k);
+    g.closePath();
+    var lg = g.createLinearGradient(-s, -s, s, s);
+    lg.addColorStop(0, '#ffffff');
+    lg.addColorStop(0.35, col);
+    lg.addColorStop(1, hexA(col, 0.75));
+    g.fillStyle = lg;
+    g.fill();
+    g.strokeStyle = pal.prismRim;
+    g.globalAlpha = 0.72;
+    g.lineWidth = 1.1;
+    g.stroke();
+    g.globalAlpha = 1;
+
+    g.beginPath();
+    g.moveTo(0, -s * 0.42);
+    g.lineTo(s * 0.2, 0);
+    g.lineTo(0, s * 0.42);
+    g.lineTo(-s * 0.2, 0);
+    g.closePath();
+    g.fillStyle = 'rgba(255,255,255,0.62)';
+    g.fill();
+    g.restore();
+  }
+
+  function drawSpike(g, s, cy, t, pal) {
+    var y = s.y - cy;
+    if (y < -80 || y > S.H + 80) return;
+    var rg = g.createRadialGradient(s.x, y, s.r * 0.2, s.x, y, s.r * 2.4);
+    rg.addColorStop(0, pal.spikeGlow);
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(s.x, y, s.r * 2.4, 0, TAU); g.fill();
+
+    g.save();
+    g.translate(s.x, y);
+    g.rotate(s.rot);
+    var pts = 9;
+    g.beginPath();
+    for (var i = 0; i < pts * 2; i++) {
+      var ang = (i / (pts * 2)) * TAU;
+      var rr = i % 2 === 0 ? s.r : s.r * 0.52;
+      var px = Math.cos(ang) * rr, py = Math.sin(ang) * rr;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fillStyle = pal.spike;
+    g.fill();
+    g.strokeStyle = pal.spikeEdge;
+    g.lineWidth = 1.6;
+    g.globalAlpha = 0.9;
+    g.stroke();
+    g.globalAlpha = 1;
+    var core = g.createRadialGradient(0, 0, 0, 0, 0, s.r * 0.5);
+    core.addColorStop(0, pal.spikeEdge);
+    core.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = core;
+    g.beginPath(); g.arc(0, 0, s.r * 0.5, 0, TAU); g.fill();
+    g.restore();
+  }
+
+  function drawTrail(g, cy, pal) {
+    var t = S.trail;
+    if (t.length < 3) return;
+    g.globalCompositeOperation = 'lighter';
+    g.lineCap = 'round';
+    for (var i = 1; i < t.length; i++) {
+      var a = t[i - 1], b = t[i];
+      var f = i / t.length;
+      var segCol = S.fever ? pal.prism[i % 4] : pal.core2;
+      g.strokeStyle = hexA(segCol, 0.06 + f * 0.34);
+      g.lineWidth = 2 + f * 9;
+      g.beginPath();
+      g.moveTo(a.x, a.y - cy);
+      g.lineTo(b.x, b.y - cy);
+      g.stroke();
+      g.strokeStyle = hexA(pal.core, 0.04 + f * 0.3);
+      g.lineWidth = 0.8 + f * 3;
+      g.beginPath();
+      g.moveTo(a.x, a.y - cy);
+      g.lineTo(b.x, b.y - cy);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.lineCap = 'butt';
+  }
+
+  function drawStreaks(g, cy, pal) {
+    if (S.dashT <= 0 && S.speed < CFG.CRUISE * 1.6) return;
+    var c = S.core, y = c.y - cy;
+    var R = CFG.CORE_R;
+    var m = hypot(c.vx, c.vy) || 1;
+    var dx = c.vx / m, dy = c.vy / m;
+    var f = clamp((S.speed - CFG.CRUISE) / (CFG.DASH - CFG.CRUISE), 0, 1);
+    g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 4; i++) {
+      var side = (i - 1.5) * 5.5;
+      var len = 26 + i * 12 + f * 46;
+      g.strokeStyle = hexA(pal.core2, 0.10 + f * 0.22);
+      g.lineWidth = 1.6;
+      g.beginPath();
+      g.moveTo(c.x - dx * (R + 6) - dy * side, y - dy * (R + 6) + dx * side);
+      g.lineTo(c.x - dx * (R + 6 + len) - dy * side * 1.6, y - dy * (R + 6 + len) + dx * side * 1.6);
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  function drawCore(g, cy, pal, t) {
+    var c = S.core, y = c.y - cy;
+    var R = CFG.CORE_R;
+    var glow = g.createRadialGradient(c.x, y, 0, c.x, y, R * 4.4);
+    glow.addColorStop(0, hexA(pal.core2, 0.42));
+    glow.addColorStop(0.45, hexA(pal.core2, 0.13));
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow;
+    g.beginPath(); g.arc(c.x, y, R * 4.4, 0, TAU); g.fill();
+
+    var inv = S.invuln > 0 && Math.floor(S.invuln * 12) % 2 === 0;
+    g.globalAlpha = inv ? 0.42 : 1;
+
+    var body = g.createRadialGradient(c.x - R * 0.34, y - R * 0.42, R * 0.12, c.x, y, R);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.55, pal.core);
+    body.addColorStop(1, pal.core2);
+    g.fillStyle = body;
+    g.beginPath(); g.arc(c.x, y, R, 0, TAU); g.fill();
+
+    g.strokeStyle = 'rgba(255,255,255,0.75)';
+    g.lineWidth = 1.1;
+    g.beginPath(); g.arc(c.x - R * 0.1, y - R * 0.1, R * 0.72, -2.5, -0.6); g.stroke();
+
+    var spin = S.time * 2.2;
+    g.strokeStyle = pal.core2;
+    g.globalAlpha = (inv ? 0.3 : 0.65);
+    g.lineWidth = 1.6;
+    g.beginPath(); g.arc(c.x, y, R + 4.5, spin, spin + 2.1); g.stroke();
+    g.beginPath(); g.arc(c.x, y, R + 4.5, spin + Math.PI, spin + Math.PI + 2.1); g.stroke();
+    g.globalAlpha = 1;
+
+    for (var k = 0; k < S.shields; k++) {
+      var ang = spin * 0.6 + k * (TAU / Math.max(1, S.shields));
+      var sx = c.x + Math.cos(ang) * (R + 13);
+      var sy = y + Math.sin(ang) * (R + 13);
+      g.fillStyle = hexA(pal.prism[0], 0.95);
+      g.beginPath(); g.arc(sx, sy, 2.4, 0, TAU); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* 벽 반사 1회 예상선 (조준선이 좌우 벽에 닿을 때) */
+  function ricochetPreview() {
+    if (!S.aim) return null;
+    var c = S.core, d = S.aim, L = S.aimLen;
+    var t = Infinity, side = 0;
+    if (d.x > 1e-4) { t = (S.fx1 - CFG.CORE_R - c.x) / d.x; side = 1; }
+    else if (d.x < -1e-4) { t = (S.fx0 + CFG.CORE_R - c.x) / d.x; side = -1; }
+    if (!(t > 0) || t > L) return null;
+    var left = Math.min(L - t, L * 0.75);
+    if (left < 24) return null;
+    return {
+      x: c.x + d.x * t, y: c.y + d.y * t,
+      dx: -d.x, dy: d.y, len: left, side: side, dist: t
+    };
+  }
+
+  /* 새총 당김 표시 — 누른 지점과 손가락 사이의 조이스틱 */
+  function drawPull(g, t, pal) {
+    if (!S.hold || S.mode !== 'playing' || !S.drag || !S.drag.active) return;
+    var m = 12;
+    var ox = clamp(S.drag.ox, m, S.W - m), oy = clamp(S.drag.oy, m, S.H - m);
+    var fx = clamp(S.drag.x, m, S.W - m), fy = clamp(S.drag.y, m, S.H - m);
+    var armed = S.drag.len >= CFG.DRAG_TAP;
+    g.strokeStyle = pal.aim;
+    g.globalAlpha = armed ? 0.5 : 0.26;
+    g.lineWidth = 1.4;
+    g.beginPath(); g.arc(ox, oy, 15, 0, TAU); g.stroke();
+    g.globalAlpha = armed ? 0.32 : 0.16;
+    g.beginPath(); g.arc(ox, oy, 26, 0, TAU); g.stroke();
+    if (S.drag.len > 2) {
+      g.globalAlpha = armed ? 0.85 : 0.4;
+      g.strokeStyle = armed ? pal.aim : pal.aim2;
+      g.lineWidth = 3;
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ox, oy); g.lineTo(fx, fy); g.stroke();
+      g.lineCap = 'butt';
+    }
+    g.globalAlpha = armed ? 0.95 : 0.45;
+    g.fillStyle = armed ? pal.aim : pal.aim2;
+    g.beginPath(); g.arc(fx, fy, armed ? 11 : 8, 0, TAU); g.fill();
+    g.globalAlpha = armed ? 0.35 : 0.2;
+    g.beginPath(); g.arc(fx, fy, armed ? 17 : 13, 0, TAU); g.fill();
+    g.globalAlpha = 1;
+  }
+
+  /* 자석으로 붙은 프리즘의 락온 표적 링 */
+  function drawLockRing(g, p, cy, t, pal) {
+    var py = p.y - cy;
+    if (py < -60 || py > S.H + 60) return;
+    var pulse = 0.5 + 0.5 * Math.sin(t * 9);
+    var r = p.s + 12 + pulse * 2.4;
+    g.strokeStyle = pal.aim;
+    g.globalAlpha = 0.45 + 0.5 * pulse;
+    g.lineWidth = 2.2;
+    g.beginPath(); g.arc(p.x, py, r, 0, TAU); g.stroke();
+    g.globalAlpha = 0.3 + 0.25 * pulse;
+    g.lineWidth = 1.2;
+    g.beginPath(); g.arc(p.x, py, r + 6, 0, TAU); g.stroke();
+    g.globalAlpha = 0.9;
+    g.lineWidth = 2;
+    for (var k = 0; k < 4; k++) {
+      var a0 = t * 1.6 + k * (TAU / 4);
+      g.beginPath();
+      g.arc(p.x, py, r, a0, a0 + 0.32);
+      g.stroke();
+    }
+    g.globalAlpha = 0.5;
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(p.x - p.s * 0.5, py); g.lineTo(p.x - p.s * 0.2, py);
+    g.moveTo(p.x + p.s * 0.2, py); g.lineTo(p.x + p.s * 0.5, py);
+    g.moveTo(p.x, py - p.s * 0.5); g.lineTo(p.x, py - p.s * 0.2);
+    g.moveTo(p.x, py + p.s * 0.2); g.lineTo(p.x, py + p.s * 0.5);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  function drawAim(g, t, pal) {
+    if (!S.hold || S.mode !== 'playing') return;
+    var c = S.core, cy = S.camY;
+    var x = c.x, y = c.y - cy;
+    var d = S.aim;
+    var L = S.aimLen;
+    var sx = x + d.x * (CFG.CORE_R + 6), sy = y + d.y * (CFG.CORE_R + 6);
+    var ex = x + d.x * L, ey = y + d.y * L;
+
+    var down = d.y > 0.12;
+    var aimCol = down ? pal.dangerLine : pal.aim;
+
+    /* 벽 반사 예상선 */
+    var ric = ricochetPreview();
+    if (ric) {
+      var rx = ric.x, ry = ric.y - cy;
+      g.save();
+      g.setLineDash([7, 7]);
+      g.strokeStyle = down ? pal.dangerLine : pal.aim2;
+      g.globalAlpha = 0.4 + 0.2 * Math.sin(t * 5);
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.moveTo(rx, ry);
+      g.lineTo(rx + ric.dx * ric.len, ry + ric.dy * ric.len);
+      g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = 0.55;
+      g.beginPath(); g.arc(rx, ry, 7 + Math.sin(t * 7) * 1.6, 0, TAU); g.stroke();
+      g.restore();
+    }
+
+    g.strokeStyle = aimCol;
+    g.globalAlpha = 0.9;
+    g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+
+    g.globalAlpha = 0.16;
+    g.lineWidth = 9;
+    g.strokeStyle = down ? pal.dangerLine : pal.aim2;
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+    g.globalAlpha = 1;
+
+    var ax = ex, ay = ey;
+    g.fillStyle = aimCol;
+    g.globalAlpha = 0.9;
+    g.beginPath();
+    g.moveTo(ax + d.x * 9, ay + d.y * 9);
+    g.lineTo(ax - d.y * 5.5 - d.x * 3, ay + d.x * 5.5 - d.y * 3);
+    g.lineTo(ax + d.y * 5.5 - d.x * 3, ay - d.x * 5.5 - d.y * 3);
+    g.closePath();
+    g.fill();
+    g.globalAlpha = 1;
+
+    /* 조준선 위 프리즘 표적 표시 */
+    for (var i = 0; i < S.prisms.length; i++) {
+      var p = S.prisms[i];
+      if (p === S.lock) continue;
+      var py = p.y - cy;
+      if (py < -40 || py > S.H + 40) continue;
+      var dx = p.x - sx, dy = py - sy;
+      var proj = dx * d.x + dy * d.y;
+      if (proj < 0 || proj > L) continue;
+      var perp = Math.abs(dx * -d.y + dy * d.x);
+      if (perp > p.s + 10) continue;
+      g.strokeStyle = pal.aim;
+      g.globalAlpha = 0.85;
+      g.lineWidth = 1.5;
+      g.beginPath(); g.arc(p.x, py, p.s + 7 + Math.sin(t * 6) * 1.6, 0, TAU); g.stroke();
+      g.globalAlpha = 1;
+    }
+
+    /* 자석 락온 */
+    if (S.lock) drawLockRing(g, S.lock, cy, t, pal);
+  }
+
+  function drawFx(g, cy, pal) {
+    var i;
+    for (i = 0; i < S.rings.length; i++) {
+      var r = S.rings[i];
+      var f = r.life / r.max;
+      g.strokeStyle = r.color;
+      g.globalAlpha = f * 0.8;
+      g.lineWidth = r.lw * f + 0.4;
+      g.beginPath(); g.arc(r.x, r.y - cy, Math.max(0.5, r.r), 0, TAU); g.stroke();
+    }
+    g.globalAlpha = 1;
+    for (i = 0; i < S.particles.length; i++) {
+      var p = S.particles[i];
+      var pf = clamp(p.life / p.max, 0, 1);
+      g.globalAlpha = pf * 0.95;
+      g.fillStyle = p.color;
+      var py = p.y - cy;
+      if (p.kind === 'shard') {
+        g.save();
+        g.translate(p.x, py);
+        g.rotate(p.rot);
+        var s = p.size * (0.4 + pf * 0.9);
+        g.beginPath();
+        g.moveTo(0, -s * 1.6);
+        g.lineTo(s, s);
+        g.lineTo(-s, s * 0.7);
+        g.closePath();
+        g.fill();
+        g.restore();
+      } else {
+        g.beginPath(); g.arc(p.x, py, p.size * pf, 0, TAU); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+    for (i = 0; i < S.popups.length; i++) {
+      var q = S.popups[i];
+      var qf = clamp(q.life / q.max, 0, 1);
+      var sc = 1 + (1 - qf) * 0.22;
+      g.globalAlpha = Math.min(1, qf * 1.7);
+      g.fillStyle = q.color;
+      g.font = '700 ' + Math.round(q.size * sc) + 'px Jua, Pretendard, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(q.text, q.x, q.y - cy);
+      g.globalAlpha = 1;
+    }
+    g.textAlign = 'left';
+    g.textBaseline = 'alphabetic';
+  }
+
+  function drawVignette(g, W, H, pal) {
+    var rg = g.createRadialGradient(W * 0.5, H * 0.46, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+    rg.addColorStop(0, 'rgba(0,0,0,0)');
+    rg.addColorStop(0.68, 'rgba(0,0,0,0.14)');
+    rg.addColorStop(1, 'rgba(0,0,0,0.52)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, W, H);
+  }
+
+  function drawFever(g, W, H, pal, t) {
+    var pulse = 0.5 + 0.5 * Math.sin(t * 7);
+    var rg = g.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.2, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
+    rg.addColorStop(0, 'rgba(0,0,0,0)');
+    rg.addColorStop(1, pal.feverB);
+    g.globalAlpha = 0.35 + pulse * 0.35;
+    g.fillStyle = rg;
+    g.fillRect(0, 0, W, H);
+    g.globalAlpha = 1;
+  }
+
+  function drawAll(g) {
+    var W = S.W, H = S.H, pal = S.pal, t = S.time, cy = S.camY, i;
+    drawSky(g, W, H, pal, t);
+    drawStars(g, W, H, cy, pal, t);
+    drawGrid(g, W, H, cy, pal);
+    drawDeadline(g, W, H, pal, t);
+
+    if (S.nearAnchor && S.mode !== 'over') {
+      drawCaptureRange(g, S.nearAnchor, cy, t, pal);
+    }
+    for (i = 0; i < S.anchors.length; i++) drawAnchor(g, S.anchors[i], cy, t, pal);
+    if (S.capAnchor) drawCaptureRing(g, S.capAnchor, cy, t, pal);
+
+    for (i = 0; i < S.prisms.length; i++) drawPrism(g, S.prisms[i], cy, t, pal);
+    for (i = 0; i < S.spikes.length; i++) drawSpike(g, S.spikes[i], cy, t, pal);
+
+    drawStreaks(g, cy, pal);
+    drawTrail(g, cy, pal);
+    drawCore(g, cy, pal, t);
+    drawAim(g, t, pal);
+    drawPull(g, t, pal);
+    drawFx(g, cy, pal);
+    drawVignette(g, W, H, pal);
+    if (S.fever && S.mode === 'playing') drawFever(g, W, H, pal, t);
+  }
+
+  function render() {
+    if (!ctx) return;
+    var g = ctx;
+    g.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    g.clearRect(0, 0, S.W, S.H);
+    g.save();
+    if (S.shake > 0.2) {
+      g.translate((Math.random() * 2 - 1) * S.shake, (Math.random() * 2 - 1) * S.shake);
+    }
+    drawAll(g);
+    g.restore();
+    if (S.flash > 0) {
+      g.fillStyle = 'rgba(255,80,120,' + (S.flash * 0.35) + ')';
+      g.fillRect(0, 0, S.W, S.H);
+    }
+  }
+
+  /* =====================================================================
+     레이아웃
+     ===================================================================== */
+  function resize() {
+    if (!canvas) return;
+    var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 360, height: 520 };
+    var W = Math.round(rect.width || 360);
+    var H = Math.round(rect.height || 520);
+    if (W < 120) W = 120;
+    if (H < 120) H = 120;
+    S.W = W; S.H = H;
+    S.dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    canvas.width = Math.round(W * S.dpr);
+    canvas.height = Math.round(H * S.dpr);
+    S.landscape = W > H * 1.06;
+    if (document.documentElement && document.documentElement.classList) {
+      document.documentElement.classList.toggle('landscape', S.landscape);
+    }
+    S.inset = S.landscape ? 86 : 0;
+    S.fx0 = S.inset + 16;
+    S.fx1 = W - 16;
+    S.deadMargin = S.landscape ? 34 : 52;
+    var c = S.core;
+    c.x = clamp(c.x, S.fx0 + CFG.CORE_R, S.fx1 - CFG.CORE_R);
+    if (S.mode !== 'playing' && S.mode !== 'over') c.y = S.H * 0.68;
+    c.y = clamp(c.y, S.camY + 30, S.camY + H + 400);
+    S.nearAnchor = nearestAnchor(c, CFG.CAPTURE_R);
+    if (ctx) ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  }
+
+  /* =====================================================================
+     루프 & 부팅
+     ===================================================================== */
+  function frame(ts) {
+    var dt = lastTs ? (ts - lastTs) / 1000 : 1 / 60;
+    lastTs = ts;
+    update(dt);
+    render();
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) window.requestAnimationFrame(frame);
+  }
+
+  var activePointer = null;
+
+  function onDown(e) {
+    if (e && e.cancelable && e.preventDefault) e.preventDefault();
+    if (S.hold) return;   /* 이미 조준 중이면 둘째 손가락은 무시 */
+    activePointer = (e && typeof e.pointerId === 'number') ? e.pointerId : null;
+    press(e && typeof e.clientX === 'number' ? e.clientX : undefined,
+          e && typeof e.clientY === 'number' ? e.clientY : undefined);
+  }
+  function onUp(e) {
+    if (e && e.cancelable && e.preventDefault) e.preventDefault();
+    if (activePointer !== null && e && typeof e.pointerId === 'number' && e.pointerId !== activePointer) return;
+    activePointer = null;
+    release();
+  }
+  function onMove(e) {
+    if (!S.hold || !S.drag) return;
+    if (e && e.cancelable && e.preventDefault) e.preventDefault();
+    if (activePointer !== null && e && typeof e.pointerId === 'number' && e.pointerId !== activePointer) return;
+    if (e && typeof e.clientX === 'number') dragMove(e.clientX, e.clientY);
+  }
+
+  function bindUI() {
+    if (canvas) {
+      canvas.addEventListener('pointerdown', function (e) {
+        try { if (canvas.setPointerCapture && e.pointerId !== undefined) canvas.setPointerCapture(e.pointerId); } catch (err) { }
+        onDown(e);
+      });
+      canvas.addEventListener('pointermove', onMove);
+      canvas.addEventListener('pointerup', onUp);
+      canvas.addEventListener('pointercancel', onUp);
+      canvas.addEventListener('pointerout', function (e) { if (!e.relatedTarget) onUp(e); });
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+      window.addEventListener('keydown', function (e) {
+        if (e.code === 'Space') { if (e.preventDefault) e.preventDefault(); if (e.repeat) return; press(); }
+        else if (S.hold && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+          if (e.preventDefault) e.preventDefault();
+          var a = Math.atan2(S.baseAim.y, S.baseAim.x) + (e.code === 'ArrowLeft' ? -0.1 : 0.1);
+          applyAim(Math.cos(a), Math.sin(a));
+        }
+      });
+      window.addEventListener('keyup', function (e) {
+        if (e.code === 'Space') { if (e.preventDefault) e.preventDefault(); release(); }
+      });
+      document.addEventListener('visibilitychange', function () { lastTs = 0; });
+    }
+    var bs = document.getElementById('btnSound');
+    if (bs) bs.addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); toggleSound(); });
+    var bt = document.getElementById('btnTheme');
+    if (bt) bt.addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); toggleTheme(); });
+    var ba = document.getElementById('btnAgain');
+    if (ba) ba.addEventListener('click', function (e) { if (e && e.stopPropagation) e.stopPropagation(); startGame(); });
+    var ov = document.getElementById('over');
+    if (ov) ov.addEventListener('pointerdown', function (e) { if (e && e.stopPropagation) e.stopPropagation(); });
+    var bg = document.getElementById('title');
+    if (bg) bg.addEventListener('pointerdown', function (e) { if (e && e.stopPropagation) e.stopPropagation(); });
+  }
+
+  function boot() {
+    canvas = document.getElementById('game');
+    if (canvas && canvas.getContext) ctx = canvas.getContext('2d');
+    loadPrefs();
+    if (document.body) document.body.classList.add('theme-' + S.themeId);
+    var btn = document.getElementById('btnSound');
+    if (btn) btn.textContent = S.soundOn ? '🔊' : '🔇';
+    applyTheme(S.themeId, true);
+    resize();
+    makeStars();
+    resetWorld();
+    bindUI();
+    syncHud();
+    var tap = document.getElementById('tapStart');
+    if (tap) tap.textContent = S.tut ? 'TAP TO RETRY' : 'TAP TO START';
+    var howto = document.getElementById('howto');
+    if (howto && S.tut) howto.style.opacity = '0.55';
+    showOverlay('title');
+    hideOverlay('over');
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) window.requestAnimationFrame(frame);
+  }
+
+  /* =====================================================================
+     테스트/스크린샷용 노출
+     ===================================================================== */
+  window.__OD__ = {
+    S: S, CFG: CFG, THEMES: THEMES,
+    boot: boot, update: update, step: update, render: render, drawAll: drawAll, resize: resize,
+    startGame: startGame, gameOver: gameOver, press: press, release: release,
+    dragStart: dragStart, dragMove: dragMove, refreshAim: refreshAim, applyAim: applyAim,
+    autoAimDir: autoAimDir, bestPrismAlong: bestPrismAlong, ricochetPreview: ricochetPreview,
+    drawAim: drawAim, drawPull: drawPull, drawLockRing: drawLockRing,
+    armAim: armAim, nearestAnchor: nearestAnchor, orbitRadius: orbitRadius,
+    captureAnchor: captureAnchor, orbitStep: orbitStep, holdStep: holdStep, freeStep: freeStep,
+    destroyPrism: destroyPrism, hitSpike: hitSpike, destroySpike: destroySpike,
+    magnetStep: magnetStep, comboStep: comboStep, cameraStep: cameraStep,
+    toggleTheme: toggleTheme, toggleSound: toggleSound, applyTheme: applyTheme,
+    syncHud: syncHud, addPopup: addPopup, burst: burst, addRing: addRing,
+    clearField: function () { S.anchors = []; S.prisms = []; S.spikes = []; S.particles = []; S.rings = []; S.popups = []; },
+    spawnPrism: function (x, y) { var p = { x: x, y: y, s: 12, rot: 0, vr: 1, hue: 0.1, ph: 0, dead: false }; S.prisms.push(p); return p; },
+    spawnSpike: function (x, y) { var s = { x: x, y: y, r: 14, rot: 0, vr: 1, dead: false }; S.spikes.push(s); return s; },
+    spawnAnchor: function (x, y, r) { var a = { x: x, y: y, r: r || 56, kind: 'std', ph: 0, spin: 0.5 }; S.anchors.push(a); return a; }
+  };
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
+})();
+</script>
+</body>
+</html>
