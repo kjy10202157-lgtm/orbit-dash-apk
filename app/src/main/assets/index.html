@@ -220,9 +220,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 }
 
 .lb-stage{position:relative;flex:1;min-width:0;height:100%;cursor:pointer;}
-.lb-stage canvas#stage{position:absolute;inset:0;display:block;width:100%;height:100%;
-  -webkit-mask-image:radial-gradient(closest-side at 50% 52%,#000 0%,#000 52%,rgba(0,0,0,0) 100%);
-  mask-image:radial-gradient(closest-side at 50% 52%,#000 0%,#000 52%,rgba(0,0,0,0) 100%);}
+.lb-stage canvas#stage{position:absolute;inset:0;display:block;width:100%;height:100%;}
 .stage-info{
   position:absolute;left:50%;bottom:0;transform:translateX(-50%);
   display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;
@@ -2828,31 +2826,35 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     g.clearRect(0, 0, w, h);
 
     var cx = w * 0.5;
-    var R = Math.min(w * 0.23, h * 0.26, 64);
+    var R = Math.min(w * 0.23, h * 0.21, 64);
     if (R < 12) R = 12;
-    var baseY = h * 0.72;
+    var baseY = h * 0.74;
     var bob = Math.sin(t * 1.7) * Math.min(8, h * 0.022);
 
-    /* 코어 주변 글로우 (캔버스 끝까지 번지지 않게 코어 근처만) */
-    var sp = g.createRadialGradient(cx, baseY - R * 1.6, 0, cx, baseY - R * 1.6, R * 5);
-    sp.addColorStop(0, hexA(sk.glow, 0.24));
-    sp.addColorStop(0.45, hexA(sk.glow, 0.09));
+    /* 코어 주변 글로우 — 캔버스 밖으로 나가기 전에 0으로 수렴 */
+    var gy = baseY - R * 1.55;
+    var gr = Math.min(R * 4.8, w * 0.5, gy, h - gy);
+    if (gr < R * 1.4) gr = R * 1.4;
+    var sp = g.createRadialGradient(cx, gy, 0, cx, gy, gr);
+    sp.addColorStop(0, hexA(sk.glow, 0.26));
+    sp.addColorStop(0.45, hexA(sk.glow, 0.1));
     sp.addColorStop(1, hexA(sk.glow, 0));
     g.fillStyle = sp;
-    g.beginPath(); g.arc(cx, baseY - R * 1.6, R * 5, 0, TAU); g.fill();
+    g.beginPath(); g.arc(cx, gy, gr, 0, TAU); g.fill();
 
-    /* 광선 빔 */
+    /* 광선 빔 — 위 끝이 캔버스 위쪽 끝(또는 그 안)에서 사라지게 */
+    var bh = Math.min(R * 5.5, baseY);
     g.save();
     g.globalCompositeOperation = 'lighter';
-    var beam = g.createLinearGradient(cx, baseY, cx, baseY - R * 5.5);
+    var beam = g.createLinearGradient(cx, baseY, cx, baseY - bh);
     beam.addColorStop(0, hexA(sk.glow, 0.15));
     beam.addColorStop(0.55, hexA(sk.glow, 0.05));
     beam.addColorStop(1, hexA(sk.glow, 0));
     g.fillStyle = beam;
     g.beginPath();
     g.moveTo(cx - R * 0.45, baseY);
-    g.lineTo(cx - R * 1.6, baseY - R * 5.5);
-    g.lineTo(cx + R * 1.6, baseY - R * 5.5);
+    g.lineTo(cx - R * 1.6 * (bh / (R * 5.5)), baseY - bh);
+    g.lineTo(cx + R * 1.6 * (bh / (R * 5.5)), baseY - bh);
     g.lineTo(cx + R * 0.45, baseY);
     g.closePath();
     g.fill();
