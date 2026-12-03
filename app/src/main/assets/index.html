@@ -137,7 +137,20 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
 #lobby > *{pointer-events:auto;}
 
 /* ---------- 상단 바 ---------- */
-.lb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex:none;}
+.lb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex:none;position:relative;}
+.lb-brand{
+  position:absolute;left:50%;top:1px;transform:translateX(-50%);text-align:center;
+  pointer-events:none;opacity:.92;
+}
+.lb-brand b{
+  display:block;font-family:'Barlow Condensed',Jua,sans-serif;font-weight:700;
+  font-size:15px;line-height:1;letter-spacing:.2em;color:#fff;
+  text-shadow:0 0 14px var(--glow),0 2px 0 rgba(0,0,0,.45);
+}
+.lb-brand i{
+  display:block;margin-top:2px;font-style:normal;font-size:8px;letter-spacing:.32em;
+  color:#9fb2dd;
+}
 .lb-me{
   display:flex;align-items:center;gap:7px;min-width:0;padding:4px 11px 4px 4px;border-radius:15px;
   background:linear-gradient(180deg,rgba(38,50,104,.95),rgba(14,20,52,.96));
@@ -505,6 +518,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
         <button class="ico" id="btnThemeLobby" aria-label="테마 바꾸기">🎨</button>
         <button class="ico" id="btnSoundLobby" aria-label="소리 켜기/끄기">🔊</button>
       </div>
+      <div class="lb-brand"><b>ORBIT DASH</b><i>오르빗 대시</i></div>
     </header>
 
     <div class="lb-mid">
