@@ -152,8 +152,8 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
   color:#9fb2dd;
 }
 @media (max-width:400px){
-  .lb-brand b{font-size:13px;letter-spacing:.14em;}
-  .lb-brand i{font-size:7px;letter-spacing:.26em;}
+  .lb-brand b{font-size:12.5px;letter-spacing:.12em;}
+  .lb-brand i{display:none;}
 }
 .lb-me{
   display:flex;align-items:center;gap:7px;min-width:0;padding:4px 11px 4px 4px;border-radius:15px;
@@ -2827,7 +2827,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     var cx = w * 0.5;
     var R = Math.min(w * 0.23, h * 0.26, 64);
     if (R < 12) R = 12;
-    var baseY = h * 0.78;
+    var baseY = h * 0.72;
     var bob = Math.sin(t * 1.7) * Math.min(8, h * 0.022);
 
     /* 코어 주변 글로우 (캔버스 끝까지 번지지 않게 코어 근처만) */
