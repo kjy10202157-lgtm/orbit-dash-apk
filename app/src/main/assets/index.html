@@ -813,7 +813,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
       <div class="drop-pips" id="dropPips"></div>
       <div class="drop-hint" id="dropHint">화면을 탭해서 상자를 흔들어라! <b>0/5</b></div>
       <button class="rbtn drop-ok hidden" id="dropOk">받기</button>
-      <div class="drop-foot" id="dropFoot">오늘 승리 0/3 · 3·5승마다 보너스 드롭</div>
+      <div class="drop-foot" id="dropFoot">오늘 승리 0/3 · 1·3·5승째 보너스 드롭</div>
     </div>
     <button class="drop-x" id="dropClose" aria-label="닫기">✕</button>
   </div>
@@ -1836,7 +1836,7 @@ canvas#game{position:absolute;inset:0;display:block;width:100%;height:100%;touch
     var btn = document.getElementById('btnDrops');
     if (btn) btn.classList.toggle('has', PROG.starDrops > 0);
     var ft = document.getElementById('dropFoot');
-    if (ft) ft.textContent = '오늘 승리 ' + todayWins() + '/3 · 3·5승째 보너스 드롭';
+    if (ft) ft.textContent = '오늘 승리 ' + todayWins() + '/3 · 1·3·5승째 보너스 드롭';
   }
 
   function dropSetTierVars(i) {
