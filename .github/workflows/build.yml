@@ -34,6 +34,8 @@ jobs:
         run: |
           mkdir -p release
           cp app/build/outputs/apk/debug/app-debug.apk release/orbit-dash.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add release/orbit-dash.apk
           git diff --cached --quiet || git commit -m "Add built APK [skip ci]"
           git push origin HEAD:main
